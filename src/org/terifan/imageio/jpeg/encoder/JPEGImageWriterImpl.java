@@ -1,15 +1,10 @@
 package org.terifan.imageio.jpeg.encoder;
 
 import java.io.IOException;
-import java.util.Arrays;
-import java.util.Random;
-import org.terifan.imageio.jpeg.APP0Segment;
-import org.terifan.imageio.jpeg.APP2Segment;
 import org.terifan.imageio.jpeg.ComponentInfo;
 import org.terifan.imageio.jpeg.CompressionType;
 import org.terifan.imageio.jpeg.DACSegment;
 import org.terifan.imageio.jpeg.DHTSegment;
-import org.terifan.imageio.jpeg.DQTSegment;
 import org.terifan.imageio.jpeg.JPEG;
 import org.terifan.imageio.jpeg.Log;
 import org.terifan.imageio.jpeg.SOSSegment;
@@ -18,32 +13,43 @@ import org.terifan.imageio.jpeg.SegmentMarker;
 
 public class JPEGImageWriterImpl
 {
-	public void create(JPEG aJPEG, BitOutputStream aOutput, Log aLog) throws IOException
+	public void create(JPEG aJPEG, JPEGBitOutputStream aOutput, Log aLog) throws IOException
 	{
 		aOutput.writeInt16(SegmentMarker.SOI.CODE);
 
-		new APP0Segment(aJPEG).encode(aOutput).log(aLog);
+		aJPEG.mAPP0Segment.encode(aOutput).log(aJPEG, aLog);
 
-		if (aJPEG.mICCProfile != null)
+		if (aJPEG.mAPP2Segment != null) // && aJPEG.mAPP2Segment.mICCProfile != null)
 		{
-			new APP2Segment(aJPEG).setType(APP2Segment.ICC_PROFILE).encode(aOutput);
+//			aJPEG.mAPP2Segment.setType(APP2Segment.ICC_PROFILE).encode(aJPEG, aOutput);
+			aJPEG.mAPP2Segment.encode(aOutput);
 		}
 
-		new DQTSegment(aJPEG).encode(aOutput).log(aLog);
-
-		aJPEG.mSOFSegment.encode(aOutput).log(aLog);
+		aJPEG.mDQTSegment.encode(aOutput).log(aJPEG, aLog);
+		aJPEG.mSOFSegment.encode(aOutput).log(aJPEG, aLog);
 	}
 
 
-	public void finish(JPEG aJPEG, BitOutputStream aOutput, Log aLog) throws IOException
+	public void finish(JPEG aJPEG, JPEGBitOutputStream aOutput, Log aLog) throws IOException
 	{
 		aOutput.writeInt16(SegmentMarker.EOI.CODE);
 		aLog.println("EOI");
 	}
 
 
-	public void encode(JPEG aJPEG, BitOutputStream aOutput, Log aLog, CompressionType aCompressionType, ProgressionScript aProgressionScript) throws IOException
+	public void encode(JPEG aJPEG, JPEGBitOutputStream aOutput, Log aLog, CompressionType aCompressionType, ProgressionScript aProgressionScript) throws IOException
 	{
+		if (aCompressionType.isArithmetic())
+		{
+			aJPEG.mDACSegment = new DACSegment();
+			aJPEG.mDHTSegment = null;
+		}
+		else
+		{
+			aJPEG.mDACSegment = null;
+			aJPEG.mDHTSegment = new DHTSegment();
+		}
+
 		int num_hor_mcu = aJPEG.mSOFSegment.getHorMCU();
 		int num_ver_mcu = aJPEG.mSOFSegment.getVerMCU();
 
@@ -51,11 +57,11 @@ public class JPEGImageWriterImpl
 
 		for (int progressionLevel = 0, levels = aCompressionType.isProgressive() ? aProgressionScript.getParams().size() : 1; progressionLevel < levels; progressionLevel++)
 		{
-			SOSSegment sosSegment = createSOSSegment(aCompressionType, aProgressionScript, progressionLevel, aJPEG);
+			SOSSegment sosSegment = aJPEG.mSOSSegment = createSOSSegment(aJPEG, aCompressionType, aProgressionScript, progressionLevel);
 
-			sosSegment.prepareMCU();
+			sosSegment.prepareMCU(aJPEG);
 
-			int[][] mcu = new int[aJPEG.mMCUBlockCount][64];
+			int[][] mcu = new int[aJPEG.mSOSSegment.mMCUBlockCount][64];
 
 			int[][][][] coefficients = aJPEG.mCoefficients;
 
@@ -85,11 +91,12 @@ public class JPEGImageWriterImpl
 
 			if (aCompressionType.isArithmetic())
 			{
-				aJPEG.mArithDCL = new int[]{0,0};
-				aJPEG.mArithDCU = new int[]{1,1};
-				aJPEG.mArithACK = new int[]{5,5};
+//				aJPEG.mDACSegment.mArithDCL = new int[]{0,0};
+//				aJPEG.mDACSegment.mArithDCU = new int[]{1,1};
+//				aJPEG.mDACSegment.mArithACK = new int[]{5,5};
 
-				new DACSegment(aJPEG, sosSegment).encode(aOutput).log(aLog);
+				aJPEG.mDACSegment.encode(aJPEG, aOutput).log(aJPEG, aLog);
+//				new DACSegment().encode(aJPEG, aOutput).log(aJPEG, aLog);
 
 				if (encoder == null)
 				{
@@ -109,9 +116,9 @@ public class JPEGImageWriterImpl
 				{
 					encoder.start_pass(aJPEG, true);
 
-					if (aJPEG.mScanBlockCount == 1)
+					if (aJPEG.mSOSSegment.mScanBlockCount == 1)
 					{
-						ComponentInfo comp = aJPEG.mComponentInfo[0];
+						ComponentInfo comp = aJPEG.mSOSSegment.mComponentInfo[0];
 
 						for (int mcuY = 0; mcuY < num_ver_mcu; mcuY++)
 						{
@@ -153,18 +160,18 @@ public class JPEGImageWriterImpl
 					HuffmanEncoder.setupStandardHuffmanTables(aJPEG);
 				}
 
-				new DHTSegment(aJPEG).encode(aOutput).log(aLog);
+				aJPEG.mDHTSegment.encode(aOutput).log(aJPEG, aLog);
 			}
 
-			sosSegment.encode(aOutput).log(aLog);
+			sosSegment.encode(aOutput).log(aJPEG, aLog);
 
 			int streamOffset = aOutput.getStreamOffset();
 
 			encoder.start_pass(aJPEG, false);
 
-			if (aJPEG.mScanBlockCount == 1)
+			if (aJPEG.mSOSSegment.mScanBlockCount == 1)
 			{
-				ComponentInfo comp = aJPEG.mComponentInfo[0];
+				ComponentInfo comp = aJPEG.mSOSSegment.mComponentInfo[0];
 
 				for (int mcuY = 0; mcuY < num_ver_mcu; mcuY++)
 				{
@@ -206,7 +213,7 @@ public class JPEGImageWriterImpl
 	}
 
 
-	private SOSSegment createSOSSegment(CompressionType aCompressionType, ProgressionScript aProgressionScript, int aProgressionLevel, JPEG aJPEG)
+	private SOSSegment createSOSSegment(JPEG aJPEG, CompressionType aCompressionType, ProgressionScript aProgressionScript, int aProgressionLevel)
 	{
 		SOSSegment sosSegment;
 
@@ -216,16 +223,16 @@ public class JPEGImageWriterImpl
 
 			int[] id = new int[params[0].length];
 			for (int i = 0; i < params[0].length; i++)
+//			for (int i = 0; i < aJPEG.mSOFSegment.getComponents().length; i++)
 			{
 				id[i] = aJPEG.mSOFSegment.getComponents()[params[0][i]].getComponentId();
 			}
 
-			sosSegment = new SOSSegment(aJPEG, id);
-
-			aJPEG.Ss = params[1][0];
-			aJPEG.Se = params[1][1];
-			aJPEG.Ah = params[1][2];
-			aJPEG.Al = params[1][3];
+			sosSegment = new SOSSegment(id);
+			sosSegment.Ss = params[1][0];
+			sosSegment.Se = params[1][1];
+			sosSegment.Ah = params[1][2];
+			sosSegment.Al = params[1][3];
 
 			if (params[0].length == 3)
 			{
@@ -263,12 +270,11 @@ public class JPEGImageWriterImpl
 		}
 		else
 		{
-			aJPEG.Ss = 0;
-			aJPEG.Se = 63;
-			aJPEG.Ah = 0;
-			aJPEG.Al = 0;
-
-			sosSegment = new SOSSegment(aJPEG, aJPEG.mSOFSegment.getComponentIds());
+			sosSegment = new SOSSegment(aJPEG.mSOFSegment.getComponentIds());
+			sosSegment.Ss = 0;
+			sosSegment.Se = 63;
+			sosSegment.Ah = 0;
+			sosSegment.Al = 0;
 			sosSegment.setTableDC(0, 0);
 			sosSegment.setTableAC(0, 0);
 			sosSegment.setTableDC(1, 1);

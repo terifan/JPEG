@@ -2,24 +2,29 @@ package org.terifan.imageio.jpeg;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import org.terifan.imageio.jpeg.decoder.BitInputStream;
-import org.terifan.imageio.jpeg.encoder.BitOutputStream;
+import static org.terifan.imageio.jpeg.JPEGConstants.NUM_HUFF_TBLS;
+import org.terifan.imageio.jpeg.decoder.JPEGBitInputStream;
+import org.terifan.imageio.jpeg.encoder.JPEGBitOutputStream;
 
 
 public class DHTSegment extends Segment
 {
-	private JPEG mJPEG;
+	public HuffmanTable[][] mHuffmanTables;
+	public HuffmanTable[] mHuffmanDCTables;
+	public HuffmanTable[] mHuffmanACTables;
+
 	private String mLog;
 
 
-	public DHTSegment(JPEG aJPEG) throws IOException
+	public DHTSegment()
 	{
-		mJPEG = aJPEG;
+		mHuffmanTables = new HuffmanTable[NUM_HUFF_TBLS][2];
+		mHuffmanDCTables = new HuffmanTable[NUM_HUFF_TBLS];
+		mHuffmanACTables = new HuffmanTable[NUM_HUFF_TBLS];
 	}
 
 
-	@Override
-	public DHTSegment decode(BitInputStream aBitStream) throws IOException
+	public DHTSegment decode(JPEGBitInputStream aBitStream) throws IOException
 	{
 		int length = aBitStream.readInt16() - 2;
 
@@ -29,7 +34,7 @@ public class DHTSegment extends Segment
 		{
 			HuffmanTable table = new HuffmanTable().decode(aBitStream);
 
-			mJPEG.mHuffmanTables[table.getIndex()][table.getType()] = table;
+			mHuffmanTables[table.getIndex()][table.getType()] = table;
 
 			if (mLog.length() > 0)
 			{
@@ -49,14 +54,13 @@ public class DHTSegment extends Segment
 	}
 
 
-	@Override
-	public DHTSegment encode(BitOutputStream aBitStream) throws IOException
+	public DHTSegment encode(JPEGBitOutputStream aBitStream) throws IOException
 	{
 		mLog = "";
 
 		ByteArrayOutputStream baos = new ByteArrayOutputStream();
 
-		for (HuffmanTable table : mJPEG.mHuffmanDCTables)
+		for (HuffmanTable table : mHuffmanDCTables)
 		{
 			if (table != null && !table.isSent())
 			{
@@ -70,7 +74,7 @@ public class DHTSegment extends Segment
 			}
 		}
 
-		for (HuffmanTable table : mJPEG.mHuffmanACTables)
+		for (HuffmanTable table : mHuffmanACTables)
 		{
 			if (table != null && !table.isSent())
 			{
@@ -96,7 +100,7 @@ public class DHTSegment extends Segment
 
 
 	@Override
-	public DHTSegment print(Log aLog) throws IOException
+	public DHTSegment print(JPEG aJPEG, Log aLog) throws IOException
 	{
 		aLog.println("DHT segment");
 
@@ -107,7 +111,7 @@ public class DHTSegment extends Segment
 
 		if (aLog.isDetailed())
 		{
-			for (HuffmanTable[] tables : mJPEG.mHuffmanTables)
+			for (HuffmanTable[] tables : mHuffmanTables)
 			{
 				for (HuffmanTable table : tables)
 				{

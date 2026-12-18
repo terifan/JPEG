@@ -2,7 +2,13 @@ package org.terifan.imageio.jpeg.exif;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Set;
 import org.terifan.imageio.jpeg.Log;
 
 
@@ -22,6 +28,22 @@ import org.terifan.imageio.jpeg.Log;
  */
 public class ExifTable
 {
+	static class InvalidEntryException extends IOException
+	{
+		private final int mOffset;
+
+		InvalidEntryException(int aOffset, Exception aCause)
+		{
+			super("Invalid EXIF entry at offset " + aOffset + ": " + aCause.getMessage(), aCause);
+			mOffset = aOffset;
+		}
+
+		int getOffset()
+		{
+			return mOffset;
+		}
+	}
+
 	private final static boolean VERBOSE = false;
 
 	private ArrayList<ExifEntry> mEntries;
@@ -62,7 +84,7 @@ public class ExifTable
 	{
 		for (ExifEntry entry : mEntries)
 		{
-			if (entry.getTag() == aTag)
+			if (entry.getTag().equals(aTag))
 			{
 				return entry;
 			}
@@ -72,11 +94,11 @@ public class ExifTable
 	}
 
 
-	public ExifTable add(ExifEntry aEntry)
+	public ExifTable set(ExifEntry aEntry)
 	{
 		for (ExifEntry entry : mEntries)
 		{
-			if (entry.getTag() == aEntry.getTag())
+			if (entry.getTag().equals(aEntry.getTag()))
 			{
 				mEntries.remove(entry);
 				break;
@@ -91,7 +113,7 @@ public class ExifTable
 	{
 		for (ExifEntry entry : mEntries)
 		{
-			if (entry.getTag() == aTag)
+			if (entry.getTag().equals(aTag))
 			{
 				return (T)entry.getValue();
 			}
@@ -105,7 +127,7 @@ public class ExifTable
 	{
 		for (ExifEntry entry : mEntries)
 		{
-			if (entry.getTag() == aTag)
+			if (entry.getTag().equals(aTag))
 			{
 				return entry.getValue().toString();
 			}
@@ -136,12 +158,17 @@ public class ExifTable
 
 	void read(byte[] aExifData, Reader aReader) throws IOException
 	{
-		int entryCount = aReader.readInt16();
+		read(aExifData, aReader, 0);
+	}
 
-		// Exif points to a JPEG chunk, abort.
-		if (aReader.isBigEndian() && (entryCount & 0xff00) == 0xff00 || !aReader.isBigEndian() && (entryCount & 0x00ff) == 0x00ff)
+
+	private void read(byte[] aExifData, Reader aReader, int aDepth) throws IOException
+	{
+		if (aDepth > 64) throw new IOException("EXIF IFD nesting is too deep");
+		int entryCount = aReader.readInt16();
+		if ((long)entryCount * 12 + 4 > aReader.capacity() - aReader.position())
 		{
-			return;
+			throw new IOException("Truncated EXIF IFD");
 		}
 
 		if (VERBOSE)
@@ -155,12 +182,16 @@ public class ExifTable
 		{
 			try
 			{
-				int tag = aReader.readInt16();
+				int code = aReader.readInt16();
 				int formatIndex = aReader.readInt16();
 				int length = aReader.readInt32();
 				int value = aReader.readInt32();
 
-				if (tag == ExifTag.PADDING.CODE) // ignore padding
+				if (get(ExifTag.valueOf(code, ExifFormat.UNKNOWN)) != null)
+				{
+					throw new IOException("Duplicate EXIF tag " + Integer.toHexString(code));
+				}
+				if (code == ExifTag.PADDING.code) // ignore padding
 				{
 					if (VERBOSE)
 					{
@@ -169,68 +200,99 @@ public class ExifTable
 					continue;
 				}
 
-				readEntry(formatIndex, length, value, aReader, tag, startOffset, entryIndex, aExifData);
+				readEntry(formatIndex, length, value, aReader, code, startOffset, entryIndex, aExifData, aDepth);
 			}
-			catch (DataAccessException e)
+			catch (InvalidEntryException e)
 			{
-				if (VERBOSE)
-				{
-//					System.out.printf("Ignoring bad record at position: %d%n", startOffset + 12 * entryIndex);
-				}
+				throw e;
 			}
-
+			catch (IOException | DataAccessException e)
+			{
+				throw new InvalidEntryException(startOffset + entryIndex * 12, e);
+			}
 			aReader.position(startOffset + (entryIndex + 1) * 12);
+		}
+		if ((get(ExifTag.valueOf("ThumbJpegIFOffset")) != null || get(ExifTag.valueOf("ThumbJpegIFByteCount")) != null) && mThumbData == null)
+		{
+			throw new IOException("Incomplete EXIF thumbnail");
 		}
 	}
 
 
-	private void readEntry(int aFormatIndex, int aLength, int aValue, Reader aReader, int aTag, int aStartOffset, int aEntryIndex, byte[] aExifData) throws IOException
+	private void readEntry(int aFormatIndex, int aLength, int aValue, Reader aReader, int aTag, int aStartOffset, int aEntryIndex, byte[] aExifData, int aDepth) throws IOException
 	{
 		Object output = null;
+		int rationalNumerator = 0;
+		int rationalDenominator = 0;
 
+		if (aFormatIndex <= 0 || aFormatIndex >= ExifFormat.values().length || aLength < 0)
+		{
+			throw new IOException("Invalid EXIF field type or count for tag " + Integer.toHexString(aTag));
+		}
+		if (aTag == 0x8825 || aTag == 0xa005 || aTag == 0x927c || aTag == 0x0111 || aTag == 0x0117 || aTag == 0x014a)
+		{
+			throw new IOException("Cannot safely rewrite EXIF with offset-dependent tag " + Integer.toHexString(aTag));
+		}
 		ExifFormat format = ExifFormat.values()[aFormatIndex];
+		if ((aTag == 0x8769 || aTag == 0x0201 || aTag == 0x0202) && (format != ExifFormat.ULONG || aLength != 1))
+		{
+			throw new IOException("Invalid EXIF offset field " + Integer.toHexString(aTag));
+		}
+		if (ExifTag.valueOf(aTag, format).name.startsWith("Unknown"))
+		{
+			throw new IOException("Cannot safely rewrite unknown EXIF tag " + Integer.toHexString(aTag));
+		}
 
 		switch (format)
 		{
 			case UBYTE:
-				if (aLength <= 2)
+			{
+				byte[] bytes = aLength <= 4 ? toBuffer(aValue, aLength, aReader.isBigEndian()) : readBuffer(aReader, aValue, aLength);
+				if (aTag >= 0x9c9b && aTag <= 0x9c9f)
 				{
-					output = "";
-				}
-				else if (aLength == 4)
-				{
-					output = "" + aReader.readInt16LE();
+					if ((bytes.length & 1) != 0)
+					{
+						throw new IOException("Invalid UTF-16 EXIF field");
+					}
+					String value = StandardCharsets.UTF_16LE.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
+					if (!value.endsWith("\0") || value.substring(0, value.length() - 1).indexOf('\0') >= 0)
+						throw new IOException("Invalid UTF-16 EXIF field terminator");
+					output = value.substring(0, value.length() - 1);
 				}
 				else
 				{
-					aReader.position(aValue);
-					char[] dst = new char[aLength / 2 - 1];
-					for (int j = 0; j < dst.length; j++)
-					{
-						dst[j] = (char)(aReader.readInt8() + 256 * aReader.readInt8());
-					}
-					output = new String(dst).trim();
+					output = bytes;
 				}
 				break;
+			}
 			case ASCII:
-				if (aLength <= 4)
-				{
-					output = new String(toBuffer(aValue, aLength, aReader.isBigEndian()));
-				}
-				else if (validRange(aValue, aLength, aTag, aReader))
-				{
-					output = readString(aReader, aValue, aLength);
-				}
+				byte[] ascii = aLength <= 4 ? toBuffer(aValue, aLength, aReader.isBigEndian()) : readBuffer(aReader, aValue, aLength);
+				if (ascii.length == 0 || ascii[ascii.length - 1] != 0)
+					throw new IOException("Unterminated EXIF ASCII field");
+				for (int i = 0; i < ascii.length - 1; i++)
+					if (ascii[i] <= 0) throw new IOException("Unsupported EXIF ASCII field");
+				output = new String(ascii, 0, ascii.length - 1, StandardCharsets.US_ASCII);
 				break;
 			case USHORT:
+				if (aLength != 1) throw new IOException("Unsupported EXIF SHORT array");
 				output = aReader.isBigEndian() ? aValue >>> 16 : aValue & 0xffff;
 				break;
 			case ULONG:
+				if (aLength != 1) throw new IOException("Unsupported EXIF LONG array");
 				output = aValue;
 				break;
 			case URATIONAL:
 			case RATIONAL:
-				output = aValue / (double)aLength;
+				if (aLength != 1) throw new IOException("Unsupported EXIF RATIONAL array");
+				aReader.position(aValue);
+				int numerator = aReader.readInt32();
+				int denominator = aReader.readInt32();
+				rationalNumerator = numerator;
+				rationalDenominator = denominator;
+				long n = format == ExifFormat.URATIONAL ? Integer.toUnsignedLong(numerator) : numerator;
+				long d = format == ExifFormat.URATIONAL ? Integer.toUnsignedLong(denominator) : denominator;
+				if (d == 0) throw new IOException("Invalid EXIF rational denominator");
+				output = n / (double)d;
 				break;
 			case UNDEFINED:
 				byte[] b = null;
@@ -238,68 +300,69 @@ public class ExifTable
 				{
 					b = toBuffer(aValue, aLength, aReader.isBigEndian());
 				}
-				else if (validRange(aValue, aLength, aTag, aReader))
+				else
 				{
 					b = readBuffer(aReader, aValue, aLength);
 				}
-				if (b != null && new String(b).matches("[\\x20-\\x7F\\x0c\\x0a\\x08]*"))
-				{
-					output = new String(b);
-				}
-				else
-				{
-					output = b;
-				}
+				output = b;
 				break;
 			default:
-				if (VERBOSE)
-				{
-					System.out.printf("  Unsupported Exif tag: tag=%04X length=%-4d value=%-4d format=%s", aTag, aLength, aValue, format);
-				}
-				output = null;
-				break;
+				throw new IOException("Unsupported EXIF field type " + format);
 		}
 
 		if (VERBOSE)
 		{
-			System.out.printf("%4d %4d %04X %4d %4d %30s [%11s] = %s%n", aStartOffset + 12 * aEntryIndex, aReader.capacity(), aTag, aFormatIndex, aLength, ExifTag.valueOf(aTag), aValue, output);
+			System.out.printf("%4d %4d %04X %4d %4d %30s [%11s] = %s%n", aStartOffset + 12 * aEntryIndex, aReader.capacity(), aTag, aFormatIndex, aLength, aTag, aValue, output);
 		}
 
 		if (output != null)
 		{
-			add(new ExifEntry(format, aTag, output));
+			ExifEntry entry = new ExifEntry(ExifTag.valueOf(aTag, format), output);
+			if (format == ExifFormat.RATIONAL || format == ExifFormat.URATIONAL)
+			{
+				entry.setOriginalRational(rationalNumerator, rationalDenominator);
+			}
+			set(entry);
 
-			if (aTag == ExifTag.ExifOffset.CODE)
+			if (aTag == ExifTag.valueOf("ExifOffset").code)
 			{
 				aReader.position(((Number)output).intValue());
 
 				ExifTable table = new ExifTable();
-				table.read(aExifData, aReader);
+				table.read(aExifData, aReader, aDepth + 1);
+				if (aReader.readInt32() != 0)
+				{
+					throw new IOException("Unsupported EXIF sub-IFD chain");
+				}
 				mTables.add(table);
 			}
 
-			if (aTag == ExifTag.ThumbJpegIFOffset.CODE || aTag == ExifTag.ThumbJpegIFByteCount.CODE)
+			if (aTag == ExifTag.valueOf("ThumbJpegIFOffset").code || aTag == ExifTag.valueOf("ThumbJpegIFByteCount").code)
 			{
-				ExifEntry ofsEntry = get(ExifTag.ThumbJpegIFOffset);
-				ExifEntry lenEntry = get(ExifTag.ThumbJpegIFByteCount);
+				ExifEntry ofsEntry = get(ExifTag.valueOf("ThumbJpegIFOffset"));
+				ExifEntry lenEntry = get(ExifTag.valueOf("ThumbJpegIFByteCount"));
 
 				if (ofsEntry != null && lenEntry != null)
 				{
-					if (ofsEntry.getValue() instanceof byte[])
+					if (ofsEntry.getValue() instanceof byte[] v)
 					{
-						mThumbData = (byte[])ofsEntry.getValue();
+						mThumbData = v;
 					}
 					else
 					{
 						int len = ((Number)lenEntry.getValue()).intValue();
 						int ofs = ((Number)ofsEntry.getValue()).intValue();
 
-						if (len > 0 && ofs + len <= aReader.capacity())
+						if (len > 0 && ofs >= 0 && len <= aReader.capacity() - ofs)
 						{
 							mThumbData = new byte[len];
 
 							aReader.position(ofs);
 							aReader.read(mThumbData);
+						}
+						else
+						{
+							throw new IOException("Invalid EXIF thumbnail range");
 						}
 					}
 				}
@@ -308,12 +371,36 @@ public class ExifTable
 	}
 
 
-	void write(Writer aWriter) throws IOException
+	void write(Writer aWriter, Set<ExifTable> aVisited, int aDepth) throws IOException
 	{
+		if (aDepth > 64 || !aVisited.add(this))
+		{
+			throw new IOException("Cyclic, shared, or excessively nested EXIF IFD");
+		}
+		for (ExifEntry entry : mEntries)
+		{
+			int code = entry.getTag().code;
+			if (code == 0x8825 || code == 0xa005 || code == 0x927c || code == 0x0111 || code == 0x0117 || code == 0x014a)
+			{
+				throw new IOException("Cannot safely rewrite EXIF with offset-dependent tag " + Integer.toHexString(code));
+			}
+			if (entry.getTag().name.startsWith("Unknown"))
+			{
+				throw new IOException("Cannot safely rewrite unknown EXIF tag " + Integer.toHexString(code));
+			}
+			if (code == 0x8769 && mTables.isEmpty() || (code == 0x0201 || code == 0x0202) && mThumbData == null)
+			{
+				throw new IOException("EXIF offset has no associated data");
+			}
+		}
+		if (mEntries.size() + mTables.size() > 65535 || mTables.size() > 1)
+		{
+			throw new IOException("Unsupported EXIF IFD structure");
+		}
 		for (int i = mEntries.size(); --i >= 0;)
 		{
-			int code = mEntries.get(i).getCode();
-			if (code == ExifTag.ExifOffset.CODE || code == ExifTag.ThumbJpegIFOffset.CODE || code == ExifTag.ThumbJpegIFByteCount.CODE)
+			int code = mEntries.get(i).getTag().code;
+			if (code == ExifTag.valueOf("ExifOffset").code || code == ExifTag.valueOf("ThumbJpegIFOffset").code || code == ExifTag.valueOf("ThumbJpegIFByteCount").code)
 			{
 				mEntries.remove(i);
 			}
@@ -323,10 +410,14 @@ public class ExifTable
 
 		if (mThumbData != null)
 		{
-			thumbOffsetEntry = new ExifEntry(ExifTag.ThumbJpegIFOffset, 0);
-			mEntries.add(new ExifEntry(ExifTag.ThumbJpegIFByteCount, mThumbData.length));
+			thumbOffsetEntry = new ExifEntry(ExifTag.valueOf("ThumbJpegIFOffset"), 0);
+			mEntries.add(new ExifEntry(ExifTag.valueOf("ThumbJpegIFByteCount"), mThumbData.length));
 			mEntries.add(thumbOffsetEntry);
 		}
+		ArrayList<ExifEntry> entries = new ArrayList<>(mEntries);
+		ExifEntry tablePointer = mTables.isEmpty() ? null : new ExifEntry(ExifTag.valueOf("ExifOffset"), 0);
+		if (tablePointer != null) entries.add(tablePointer);
+		entries.sort(Comparator.comparingInt(entry -> entry.getTag().code));
 
 		mContentOffset = aWriter.position();
 
@@ -342,125 +433,105 @@ public class ExifTable
 		aWriter.writeInt16(mEntries.size() + mTables.size());
 
 		int thumbnailRecordOffset = -1;
+		int tablePointerOffset = -1;
 
-		for (ExifEntry entry : mEntries)
+		for (ExifEntry entry : entries)
 		{
 			if (entry == thumbOffsetEntry)
 			{
 				thumbnailRecordOffset = aWriter.position();
 			}
+			if (entry == tablePointer) tablePointerOffset = aWriter.position();
 
 			if (VERBOSE)
 			{
 				System.out.println("\t" + entry);
 			}
 
-			aWriter.writeInt16(entry.getCode());
-			aWriter.writeInt16(entry.getFormat().ordinal());
+			aWriter.writeInt16(entry.getTag().code);
+			aWriter.writeInt16(entry.getTag().format.ordinal());
 
-			switch (entry.getFormat())
+			switch (entry.getTag().format)
 			{
 				case ULONG:
 				{
-					aWriter.writeInt32(0);
+					aWriter.writeInt32(1);
 					aWriter.writeInt32((Integer)entry.getValue());
 					break;
 				}
 				case USHORT:
 				{
+					if (!(entry.getValue() instanceof Integer) || (Integer)entry.getValue() < 0 || (Integer)entry.getValue() > 65535)
+						throw new IOException("EXIF SHORT value out of range");
 					aWriter.writeInt32(1);
 					aWriter.writeInt32(aWriter.isBigEndian() ? ((Integer)entry.getValue() << 16) : ((Integer)entry.getValue()));
 					break;
 				}
 				case UBYTE:
 				{
-					char[] s;
-					if (entry.getValue() instanceof char[])
-					{
-						s = (char[])entry.getValue();
-					}
-					else
-					{
-						s = entry.getValue().toString().toCharArray();
-					}
-
-					if (s.length == 1)
-					{
-						aWriter.writeInt32(4);
-						aWriter.writeInt16LE(s[0]);
-						aWriter.writeInt16(0);
-					}
-					else
-					{
-						aWriter.writeInt32(2 * s.length + 2);
-						aWriter.writeInt32(dataOffset + dataOutput.size());
-						for (int i = 0; i < s.length; i++)
-						{
-							dataOutput.writeInt16LE(s[i]);
-						}
-						dataOutput.writeInt16(0);
-					}
+					byte[] chunk;
+					if (entry.getValue() instanceof byte[] v) chunk = v;
+					else if (entry.getTag().code >= 0x9c9b && entry.getTag().code <= 0x9c9f)
+						chunk = (entry.getValue().toString() + "\0").getBytes(StandardCharsets.UTF_16LE);
+					else throw new IOException("EXIF BYTE value must be a byte array");
+					writeBytes(aWriter, dataOutput, dataOffset, chunk);
 					break;
 				}
 				case RATIONAL:
 				case URATIONAL:
 				{
-					Number v = (Number)entry.getValue();
-					if (v.doubleValue() == v.intValue())
+					double value = ((Number)entry.getValue()).doubleValue();
+					if (!Double.isFinite(value)) throw new IOException("Invalid EXIF rational");
+					int numerator;
+					int denominator;
+					if (entry.hasOriginalRational())
 					{
-						aWriter.writeInt32(1);
-						aWriter.writeInt32(v.intValue());
+						numerator = entry.getNumerator();
+						denominator = entry.getDenominator();
 					}
 					else
 					{
-						aWriter.writeInt32(1000);
-						aWriter.writeInt32((int)(v.doubleValue() * 1000));
+						BigDecimal decimal = BigDecimal.valueOf(value).stripTrailingZeros();
+						BigInteger n = decimal.unscaledValue();
+						BigInteger d = BigInteger.ONE;
+						if (decimal.scale() > 0) d = BigInteger.TEN.pow(decimal.scale());
+						else n = n.multiply(BigInteger.TEN.pow(-decimal.scale()));
+						BigInteger gcd = n.gcd(d);
+						n = n.divide(gcd);
+						d = d.divide(gcd);
+						boolean unsigned = entry.getTag().format == ExifFormat.URATIONAL;
+						if (n.bitLength() > (unsigned ? 32 : 31) || d.bitLength() > (unsigned ? 32 : 31) || unsigned && n.signum() < 0)
+							throw new IOException("EXIF rational cannot be represented exactly");
+						numerator = n.intValue();
+						denominator = d.intValue();
 					}
+					aWriter.writeInt32(1);
+					aWriter.writeInt32(dataOffset + dataOutput.size());
+					dataOutput.setBigEndian(aWriter.isBigEndian());
+					dataOutput.writeInt32(numerator);
+					dataOutput.writeInt32(denominator);
 					break;
 				}
 				case ASCII:
 				{
-					byte [] chunk = entry.getValue().toString().getBytes();
-
-					if (chunk.length < 4)
-					{
-						aWriter.writeInt32(chunk.length + 1);
-						aWriter.write(chunk);
-						aWriter.write(new byte[4 - chunk.length]);
-					}
-					else
-					{
-						aWriter.writeInt32(chunk.length + 1);
-						aWriter.writeInt32(dataOffset + dataOutput.size());
-						dataOutput.write(chunk);
-						dataOutput.writeInt8(0);
-					}
+					String value = entry.getValue().toString();
+					if (!StandardCharsets.US_ASCII.newEncoder().canEncode(value) || value.indexOf('\0') >= 0)
+						throw new IOException("EXIF ASCII value contains non-ASCII or NUL characters");
+					writeBytes(aWriter, dataOutput, dataOffset, (value + "\0").getBytes(StandardCharsets.US_ASCII));
 					break;
 				}
 				case UNDEFINED:
 				{
 					byte [] chunk;
-					if (entry.getValue() instanceof byte[])
+					if (entry.getValue() instanceof byte[] v)
 					{
-						chunk = (byte[])entry.getValue();
+						chunk = v;
 					}
 					else
 					{
-						chunk = entry.getValue().toString().getBytes();
+						throw new IOException("EXIF UNDEFINED value must be a byte array");
 					}
-					if (chunk.length <= 4)
-					{
-						aWriter.writeInt32(chunk.length);
-						aWriter.write(chunk);
-						aWriter.write(new byte[4 - chunk.length]);
-					}
-					else
-					{
-						aWriter.writeInt32(chunk.length + 1);
-						aWriter.writeInt32(dataOffset + dataOutput.size());
-						dataOutput.write(chunk);
-						dataOutput.writeInt8(0);
-					}
+					writeBytes(aWriter, dataOutput, dataOffset, chunk);
 					break;
 				}
 				default:
@@ -470,9 +541,7 @@ public class ExifTable
 			assert ((aWriter.position() - 2 - mContentOffset) % 12) == 0;
 		}
 
-		int tablePointerOffset = aWriter.position();
-
-		aWriter.write(new byte[12 * mTables.size() + 4]);
+		aWriter.writeInt32(0);
 
 		mNextPointerOffset = aWriter.position() - 4;
 
@@ -483,15 +552,13 @@ public class ExifTable
 		for (ExifTable table : mTables)
 		{
 			aWriter.position(aWriter.size());
-			table.write(aWriter);
+			if ((aWriter.position() & 1) != 0) aWriter.writeInt8(0);
+			table.write(aWriter, aVisited, aDepth + 1);
 		}
 
-		aWriter.position(tablePointerOffset);
 		for (ExifTable table : mTables)
 		{
-			aWriter.writeInt16(ExifTag.ExifOffset.CODE);
-			aWriter.writeInt16(ExifFormat.ULONG.ordinal());
-			aWriter.writeInt32(1);
+			aWriter.position(tablePointerOffset + 8);
 			aWriter.writeInt32(table.mContentOffset);
 		}
 
@@ -528,22 +595,6 @@ public class ExifTable
 	}
 
 
-	private static boolean validRange(int aOffset, int aLength, int aTag, Reader aReader)
-	{
-		if (aOffset >= 0 && aOffset + aLength <= aReader.capacity())
-		{
-			return true;
-		}
-
-		if (VERBOSE)
-		{
-			System.out.printf("  ERROR: Buffer overflow found: attempt to read at offset %d +%s, capacity %d, tag \"%s\" (0x%04x)%n", aOffset, aLength, aReader.capacity(), ExifTag.valueOf(aTag), aTag);
-		}
-
-		return false;
-	}
-
-
 	int getNextPointerOffset()
 	{
 		return mNextPointerOffset;
@@ -556,37 +607,39 @@ public class ExifTable
 		for (int i = 0; i < aLength; i++)
 		{
 			int c = aBigEndian ? 0xff & (aValue >>> (8 * (3 - i))) : 0xff & (aValue >>> (8 * i));
-			if (c == 0)
-			{
-				break;
-			}
 			baos.write((char)c);
 		}
 		return baos.toByteArray();
 	}
 
 
-	private String readString(Reader aReader, int aOffset, int aLength)
+	private byte[] readBuffer(Reader aReader, int aOffset, int aLength)
 	{
-		return new String(readBuffer(aReader, aOffset, aLength));
+		if (aOffset < 0 || aLength < 0 || aOffset > aReader.capacity() || aLength > aReader.capacity() - aOffset)
+		{
+			throw new DataAccessException("Invalid EXIF value range");
+		}
+		aReader.position(aOffset);
+
+		byte[] data = new byte[aLength];
+		aReader.read(data);
+		return data;
 	}
 
 
-	private byte[] readBuffer(Reader aReader, int aOffset, int aLength)
+	private void writeBytes(Writer aWriter, Writer aData, int aDataOffset, byte[] aBytes) throws IOException
 	{
-		aReader.position(aOffset);
-
-		ByteArrayOutputStream baos = new ByteArrayOutputStream();
-		for (int i = 0; i < aLength; i++)
+		aWriter.writeInt32(aBytes.length);
+		if (aBytes.length <= 4)
 		{
-			int c = aReader.readInt8();
-			if (c == 0)
-			{
-				aReader.grantAccess(aReader.position() - 1); // NOTE: some buggy encoders reuse ASCII zeros... (the trailing zero of one entry is the first zero of another)
-				break;
-			}
-			baos.write(c);
+			aWriter.write(aBytes);
+			aWriter.write(new byte[4 - aBytes.length]);
 		}
-		return baos.toByteArray();
+		else
+		{
+			aWriter.writeInt32(aDataOffset + aData.size());
+			aData.write(aBytes);
+			if ((aData.size() & 1) != 0) aData.writeInt8(0);
+		}
 	}
 }

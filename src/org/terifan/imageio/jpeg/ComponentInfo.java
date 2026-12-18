@@ -1,21 +1,24 @@
 package org.terifan.imageio.jpeg;
 
 import java.io.IOException;
-import org.terifan.imageio.jpeg.decoder.BitInputStream;
-import org.terifan.imageio.jpeg.encoder.BitOutputStream;
+import java.io.Serializable;
+import org.terifan.imageio.jpeg.decoder.JPEGBitInputStream;
+import org.terifan.imageio.jpeg.encoder.JPEGBitOutputStream;
 
 
-public class ComponentInfo
+public class ComponentInfo implements Serializable
 {
+	private final static long serialVersionUID = 1L;
+
 	public enum Type
 	{
 		Y, CB, CR, I, Q;
 
 
-		static Type fromComponentId(int aComponentId)
-		{
-			return values()[aComponentId - 1];
-		}
+//		static Type fromComponentId(int aComponentId)
+//		{
+//			return values()[aComponentId - 1];
+//		}
 	}
 
 	private int mComponentIndex; // identifier for this component (0..255)
@@ -26,6 +29,8 @@ public class ComponentInfo
 	private int mTableDC; // DC entropy table selector (0..3)
 	private int mTableAC; // AC entropy table selector (0..3)
 	private int mComponentBlockOffset;
+
+	int componentIdX; // its index in SOF or cinfo->comp_info[]
 
 
 	public ComponentInfo()
@@ -40,10 +45,12 @@ public class ComponentInfo
 		mQuantizationTableId = aQuantizationTableId;
 		mHorSampleFactor = aHorSampleFactor;
 		mVerSampleFactor = aVerSampleFactor;
+
+		componentIdX = mComponentId;
 	}
 
 
-	public ComponentInfo decode(BitInputStream aInputStream, int aComponentIndex) throws IOException
+	public ComponentInfo decode(JPEGBitInputStream aInputStream, int aComponentIndex) throws IOException
 	{
 		mComponentIndex = aComponentIndex;
 		mComponentId = aInputStream.readInt8();
@@ -51,11 +58,13 @@ public class ComponentInfo
 		mVerSampleFactor = aInputStream.readBits(4);
 		mQuantizationTableId = aInputStream.readInt8();
 
+		componentIdX = mComponentId;
+
 		return this;
 	}
 
 
-	public ComponentInfo encode(BitOutputStream aBitStream) throws IOException
+	public ComponentInfo encode(JPEGBitOutputStream aBitStream) throws IOException
 	{
 		aBitStream.writeInt8(mComponentId);
 		aBitStream.writeInt8((mHorSampleFactor << 4) + mVerSampleFactor);
@@ -67,7 +76,8 @@ public class ComponentInfo
 
 	public void print(Log aLog)
 	{
-		aLog.println("  component %s", ComponentInfo.Type.fromComponentId(mComponentId));
+		aLog.println("  component %s", mComponentId);
+//		aLog.println("  component %s", ComponentInfo.Type.fromComponentId(mComponentId));
 		aLog.println("    id=%d, dc-table=%d, ac-table=%d, quantizationTableId=%d, sample-factor=%dx%d", mComponentIndex, mTableDC, mTableAC, mQuantizationTableId, mHorSampleFactor, mVerSampleFactor);
 	}
 
@@ -142,6 +152,12 @@ public class ComponentInfo
 	{
 		return mComponentBlockOffset;
 	}
+
+
+//	public Type getComponentType()
+//	{
+//		return Type.fromComponentId(mComponentId);
+//	}
 
 
 	@Override

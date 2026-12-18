@@ -37,13 +37,6 @@ class Reader
 	}
 
 
-	public int readInt16LE()
-	{
-		access(2);
-		return Short.reverseBytes(mBuffer.getShort()) & 0xffff;
-	}
-
-
 	public int readInt32()
 	{
 		access(4);
@@ -76,9 +69,9 @@ class Reader
 
 	public void position(int aValue)
 	{
-		if (aValue > capacity())
+		if (aValue < 0 || aValue > capacity())
 		{
-			throw new IllegalArgumentException("position " + aValue + " exceeds capacity " + capacity());
+			throw new DataAccessException("Invalid EXIF offset " + aValue);
 		}
 		mBuffer.position(aValue);
 	}
@@ -96,14 +89,12 @@ class Reader
 	}
 
 
-	public void grantAccess(int aOffset)
-	{
-		mAccessMap[aOffset] = false;
-	}
-
-
 	private void access(int aLength)
 	{
+		if (aLength < 0 || aLength > capacity() - mBuffer.position())
+		{
+			throw new DataAccessException("Truncated EXIF data at offset " + mBuffer.position());
+		}
 //		System.out.println(mBuffer.position() + " .. " + (mBuffer.position() + aLength - 1));
 
 		for (int i = mBuffer.position(); --aLength >= 0; i++)

@@ -2,13 +2,23 @@ package org.terifan.imageio.jpeg.exif;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
 import org.terifan.imageio.jpeg.Log;
 
 
+/**
+ * TIFF-based EXIF metadata. Decoding and encoding fail rather than discard fields
+ * whose structure or offsets cannot be safely rewritten. This includes GPS and
+ * interoperability IFDs, maker notes, unknown tags, and unsupported field arrays.
+ */
 public class Exif
 {
 	protected ArrayList<ExifTable> mTables;
 	protected boolean mBigEndian;
+	private boolean mDecodeComplete = true;
 
 
 	public Exif()
@@ -59,16 +69,18 @@ public class Exif
 
 	public Exif decode(byte[] aExifData) throws IOException
 	{
+		mDecodeComplete = false;
+		mTables.clear();
 		Reader reader = new Reader(aExifData);
 
+		try
+		{
 		switch (reader.readInt16())
 		{
 			case 0x4d4d: // "MM"
-			case 0x6d6d: // "mm"
 				mBigEndian = true;
 				break;
 			case 0x4949: // "II"
-			case 0x6969: // "ii"
 				mBigEndian = false;
 				break;
 			default:
@@ -82,39 +94,53 @@ public class Exif
 			throw new IOException("Bad TIFF encoding header");
 		}
 
-		reader.position(reader.readInt32());
+		int firstIFD = reader.readInt32();
+		if (firstIFD < 8)
+		{
+			throw new IOException("Invalid first EXIF IFD offset");
+		}
+		reader.position(firstIFD);
+		HashSet<Integer> visited = new HashSet<>();
 
 		for (;;)
 		{
+			if (!visited.add(reader.position()))
+			{
+				throw new IOException("Cyclic EXIF IFD chain");
+			}
 			ExifTable table = new ExifTable();
 
 			mTables.add(table);
 
-			int nextIFD;
-
-			try
-			{
-				table.read(aExifData, reader);
-				nextIFD = reader.readInt32();
-			}
-			catch (DataAccessException e)
+			table.read(aExifData, reader);
+			int nextIFD = reader.readInt32();
+			if (nextIFD == 0)
 			{
 				break;
 			}
-			if (nextIFD <= 0 || nextIFD >= reader.capacity())
-			{
-				break;
-			}
-
 			reader.position(nextIFD);
 		}
-
+		}
+		catch (DataAccessException e)
+		{
+			mTables.clear();
+			throw new IOException("Invalid or overlapping EXIF data", e);
+		}
+		mDecodeComplete = true;
 		return this;
 	}
 
 
 	public byte[] encode() throws IOException
 	{
+		if (!mDecodeComplete)
+		{
+			throw new IOException("Cannot encode an incomplete EXIF decode");
+		}
+		if (mTables.isEmpty())
+		{
+			mTables.add(new ExifTable());
+		}
 		Writer writer = new Writer();
 		writer.setBigEndian(mBigEndian);
 
@@ -123,11 +149,13 @@ public class Exif
 		ArrayList<Integer> pointerOffsets = new ArrayList<>();
 
 		pointerOffsets.add(4);
+		Set<ExifTable> visited = Collections.newSetFromMap(new IdentityHashMap<>());
 
 		for (ExifTable table : mTables)
 		{
 			writer.position(writer.size());
-			table.write(writer);
+			if ((writer.position() & 1) != 0) writer.writeInt8(0);
+			table.write(writer, visited, 0);
 			pointerOffsets.add(table.getNextPointerOffset());
 		}
 
@@ -178,5 +206,54 @@ public class Exif
 			}
 		}
 		return null;
+	}
+
+
+	public boolean add(ExifEntry aExifEntry)
+	{
+		if (mTables.isEmpty())
+		{
+			ExifTable table = new ExifTable();
+			addTable(table);
+			table.set(aExifEntry);
+			return true;
+		}
+
+		boolean found = false;
+		for (ExifTable table : mTables)
+		{
+			ExifEntry entry = table.get(aExifEntry.getTag());
+			if (entry != null)
+			{
+				table.set(aExifEntry);
+				found = true;
+			}
+		}
+		if (!found)
+		{
+			mTables.get(0).set(aExifEntry);
+		}
+		return !found;
+	}
+
+
+	public ExifEntry get(ExifTag aTag)
+	{
+		for (ExifTable table : mTables)
+		{
+			ExifEntry entry = table.get(aTag);
+			if (entry != null)
+			{
+				return entry;
+			}
+		}
+		return null;
+	}
+
+
+	@Override
+	public String toString()
+	{
+		return mTables.toString();
 	}
 }

@@ -13,11 +13,11 @@ import java.io.OutputStream;
 import java.io.PrintStream;
 import java.net.URL;
 import java.util.function.Function;
-import org.terifan.imageio.jpeg.decoder.BitInputStream;
+import org.terifan.imageio.jpeg.decoder.JPEGBitInputStream;
 import org.terifan.imageio.jpeg.decoder.IDCT;
 import org.terifan.imageio.jpeg.decoder.IDCTIntegerSlow;
 import org.terifan.imageio.jpeg.decoder.JPEGImageReaderImpl;
-import org.terifan.imageio.jpeg.encoder.BitOutputStream;
+import org.terifan.imageio.jpeg.encoder.JPEGBitOutputStream;
 import org.terifan.imageio.jpeg.encoder.FDCT;
 import org.terifan.imageio.jpeg.encoder.FDCTFloat;
 import org.terifan.imageio.jpeg.encoder.FDCTIntegerSlow;
@@ -52,7 +52,6 @@ public class JPEGImageIO
 	private ProgressionScript mProgressionScript;
 	private CompressionType mCompressionType;
 	private double mQuality;
-	private boolean mUpdateProgressiveImage;
 	private SubsamplingMode mSubsampling;
 	private Log mLog;
 	private Runnable mRenderListener;
@@ -82,7 +81,7 @@ public class JPEGImageIO
 	 */
 	public BufferedImage read(Object aInput) throws JPEGImageIOException
 	{
-		try (BitInputStream in = new BitInputStream(toInputStream(aInput)))
+		try (JPEGBitInputStream in = new JPEGBitInputStream(toInputStream(aInput)))
 		{
 			JPEG jpeg = new JPEG();
 
@@ -127,10 +126,10 @@ public class JPEGImageIO
 
 		JPEG jpeg = new JPEG();
 		jpeg.mColorSpace = JPEGImageIO.createColorSpaceInstance("ycbcr");
-		jpeg.mSOFSegment = new SOFSegment(jpeg, mCompressionType, aInput.getWidth(), aInput.getHeight(), 8, getComponentsFromImage(aInput));
-		jpeg.mQuantizationTables = new QuantizationTable[2];
-		jpeg.mQuantizationTables[0] = QuantizationTableFactory.buildQuantTable(mQuality, 0);
-		jpeg.mQuantizationTables[1] = QuantizationTableFactory.buildQuantTable(mQuality, 1);
+		jpeg.mSOFSegment = new SOFSegment(mCompressionType, aInput.getWidth(), aInput.getHeight(), 8, getComponentsFromImage(aInput));
+		jpeg.mDQTSegment = new DQTSegment()
+			.setTable(0, QuantizationTableFactory.buildQuantTable(mQuality, 0))
+			.setTable(1, QuantizationTableFactory.buildQuantTable(mQuality, 1));
 
 		ImageSampler.sampleImage(jpeg, aInput, fdct);
 
@@ -182,7 +181,7 @@ public class JPEGImageIO
 	{
 		JPEG jpeg = new JPEG();
 
-		try (BitInputStream in = new BitInputStream(toInputStream(aInput)))
+		try (JPEGBitInputStream in = new JPEGBitInputStream(toInputStream(aInput)))
 		{
 			JPEGImageReaderImpl reader = new JPEGImageReaderImpl();
 			reader.decode(in, jpeg, mLog, null, null, true);
@@ -206,7 +205,7 @@ public class JPEGImageIO
 	 */
 	public void encode(JPEG aJpeg, Object aOutput) throws JPEGImageIOException
 	{
-		try (final BitOutputStream out = new BitOutputStream(toOutputStream(aOutput)))
+		try (final JPEGBitOutputStream out = new JPEGBitOutputStream(toOutputStream(aOutput)))
 		{
 			JPEGImageWriterImpl writer = new JPEGImageWriterImpl();
 			writer.create(aJpeg, out, mLog);
