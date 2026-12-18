@@ -32,6 +32,10 @@ class Writer
 
 	public Writer writeInt8(int aValue) throws IOException
 	{
+		if (mPosition >= JPEGExif.MAX_TIFF_LENGTH)
+		{
+			throw new IOException("EXIF data exceeds the JPEG APP1 size limit");
+		}
 		if (mPosition == mBuffer.length)
 		{
 			mBuffer = Arrays.copyOfRange(mBuffer, 0, mBuffer.length * 3 / 2);
@@ -92,6 +96,10 @@ class Writer
 
 	public Writer write(byte[] aBytes) throws IOException
 	{
+		if (aBytes.length > JPEGExif.MAX_TIFF_LENGTH - mPosition)
+		{
+			throw new IOException("EXIF data exceeds the JPEG APP1 size limit");
+		}
 		if (mPosition + aBytes.length > mBuffer.length)
 		{
 			mBuffer = Arrays.copyOfRange(mBuffer, 0, (mBuffer.length + aBytes.length) * 3 / 2);

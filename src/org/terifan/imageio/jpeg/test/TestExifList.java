@@ -14,7 +14,7 @@ public class TestExifList
 	{
 		try
 		{
-			Files.walk(Paths.get(System.getProperty("user.home"), "Pictures")).filter(p -> Files.isRegularFile(p) && p.getFileName().toString().toLowerCase().endsWith(".jpg")).forEach(path ->
+			Files.walk(Paths.get("c:\\home", "Pictures")).filter(p -> Files.isRegularFile(p) && p.getFileName().toString().toLowerCase().endsWith(".jpg")).forEach(path ->
 			{
 				try
 				{

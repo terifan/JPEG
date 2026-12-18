@@ -19,7 +19,7 @@ public class ExifTag
 		YResolution, 011B, URATIONAL
 		ResolutionUnit, 0128, USHORT
 		Software, 0131, ASCII
-		DateTime, 0132, UBYTE
+		DateTime, 0132, ASCII
 		Artist, 013b, ASCII
 		WhitePoint, 013e, URATIONAL
 		PrimaryChromaticities, 013f, URATIONAL
@@ -35,9 +35,9 @@ public class ExifTag
 		FNumber, 829d, URATIONAL
 		ExposureProgram, 8822, USHORT
 		ISOSpeedRatings, 8827, USHORT
-		ExifVersion, 9000, ULONG
-		DateTimeOriginal, 9003, UBYTE
-		DateTimeDigitized, 9004, UBYTE
+		ExifVersion, 9000, UNDEFINED
+		DateTimeOriginal, 9003, ASCII
+		DateTimeDigitized, 9004, ASCII
 		ComponentConfiguration, 9101, UNDEFINED
 		CompressedBitsPerPixel, 9102, URATIONAL
 		ShutterSpeedValue, 9201, RATIONAL
@@ -87,6 +87,9 @@ public class ExifTag
 
 		RatingNumber, 4746, USHORT
 		RatingPercent, 4749, USHORT
+		PixelUnit, 5110, UBYTE
+		PixelsPerUnitX, 5111, ULONG
+		PixelsPerUnitY, 5112, ULONG
 		ImageNumber, 9211, ULONG
 		_Title, 9C9B, UBYTE
 		ImageUniqueID, A420, ASCII
@@ -110,11 +113,12 @@ public class ExifTag
 		Saturation, A409, USHORT
 		Sharpness, A40A, USHORT
 		DeviceSettingDescription, A40B, UNDEFINED
-		SubjectDistanceRange, A40C0, USHORT""";
+		SubjectDistanceRange, A40C, USHORT""";
 
 	public final static ExifTag PADDING = new ExifTag("Padding", 0xea1c, UBYTE);
 
 	private final static HashMap<Integer, ExifTag> mTags = new HashMap<>();
+	private final static HashMap<String, ExifTag> mTagsByName = new HashMap<>();
 
 
 	public final String name;
@@ -144,15 +148,7 @@ public class ExifTag
 			return PADDING;
 		}
 		install();
-		for (ExifTag tag : mTags.values())
-		{
-			if (tag.name.equalsIgnoreCase(aName))
-			{
-				return tag;
-			}
-		}
-
-		return null;
+		return mTagsByName.get(aName.toLowerCase(java.util.Locale.ROOT));
 	}
 
 
@@ -225,7 +221,9 @@ public class ExifTag
 					String name = fields[0].trim();
 					int code = Integer.parseInt(fields[1].trim(), 16);
 					ExifFormat format = ExifFormat.valueOf(fields[2].trim());
-					mTags.put(code, new ExifTag(name, code, format));
+					ExifTag tag = new ExifTag(name, code, format);
+					mTags.putIfAbsent(code, tag);
+					mTagsByName.put(name.toLowerCase(java.util.Locale.ROOT), tag);
 				}
 			}
 		}

@@ -5,6 +5,10 @@ public class ExifEntry
 {
 	private ExifTag mTag;
 	private Object mValue;
+	private double mOriginalRational;
+	private int mNumerator;
+	private int mDenominator;
+	private boolean mHasOriginalRational;
 
 
 	public ExifEntry(ExifTag aTag, Object aValue)
@@ -30,6 +34,33 @@ public class ExifEntry
 	{
 		mValue = aValue;
 		return this;
+	}
+
+
+	void setOriginalRational(int aNumerator, int aDenominator)
+	{
+		mNumerator = aNumerator;
+		mDenominator = aDenominator;
+		mOriginalRational = ((Number)mValue).doubleValue();
+		mHasOriginalRational = true;
+	}
+
+
+	boolean hasOriginalRational()
+	{
+		return mHasOriginalRational && mValue instanceof Number && Double.compare(((Number)mValue).doubleValue(), mOriginalRational) == 0;
+	}
+
+
+	int getNumerator()
+	{
+		return mNumerator;
+	}
+
+
+	int getDenominator()
+	{
+		return mDenominator;
 	}
 
 

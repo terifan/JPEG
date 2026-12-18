@@ -15,9 +15,11 @@ public class TestExifFavorite
 	{
 		try
 		{
-			Path path = Paths.get(System.getProperty("user.home"), "Pictures/Lenna.jpg");
+			Path path = Paths.get("c:\\home", "Pictures/Lenna.jpg");
 
 			byte[] data = Files.readAllBytes(path);
+
+			data = JPEGExif.repair(data);
 
 			Exif exif = JPEGExif.extract(data);
 
