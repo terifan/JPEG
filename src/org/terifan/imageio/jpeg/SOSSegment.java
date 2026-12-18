@@ -69,7 +69,7 @@ public class SOSSegment extends Segment
 		for (int i = 0; i < mComponentIds.length; i++)
 		{
 			aBitStream.writeInt8(mComponentIds[i]);
-			aBitStream.writeInt8((mTableDC[i] << 4)  + mTableAC[i]);
+			aBitStream.writeInt8((mTableDC[i] << 4) + mTableAC[i]);
 		}
 
 		aBitStream.writeInt8(Ss);

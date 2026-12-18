@@ -39,7 +39,7 @@ public class ColorSpaceRGBBGYCCFloat implements ColorSpace
 		int cb = aCb - 128;
 		int cr = aCr - 128;
 
-		int R = clamp(aY                    + 2.804000000 * cr);
+		int R = clamp(aY + 2.804000000 * cr);
 		int G = clamp(aY - 0.688272572 * cb - 1.428272572 * cr);
 		int B = clamp(aY + 3.544000000 * cb);
 

@@ -26,7 +26,6 @@ public class ColorICCTransform
 //			};
 //
 //			module.createTransform(transformList).colorConvert(image, image);
-
 			java.awt.color.ColorSpace colorSpace = new ICC_ColorSpace(aJPEG.mAPP2Segment.mICCProfile);
 
 			float[] colorvalue = new float[3];

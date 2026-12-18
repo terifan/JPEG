@@ -19,6 +19,11 @@ public class JPEGImageWriterImpl
 
 		aJPEG.mAPP0Segment.encode(aOutput).log(aJPEG, aLog);
 
+		if (aJPEG.mColorSpaceTransform != null)
+		{
+			aJPEG.mColorSpaceTransform.encode(aOutput);
+		}
+
 		if (aJPEG.mAPP2Segment != null) // && aJPEG.mAPP2Segment.mICCProfile != null)
 		{
 //			aJPEG.mAPP2Segment.setType(APP2Segment.ICC_PROFILE).encode(aJPEG, aOutput);
@@ -65,7 +70,6 @@ public class JPEGImageWriterImpl
 
 			int[][][][] coefficients = aJPEG.mCoefficients;
 
-
 //			for (int mcuY = 0; mcuY < num_ver_mcu; mcuY++)
 //			{
 //				for (int mcuX = 0; mcuX < num_hor_mcu; mcuX++)
@@ -80,8 +84,6 @@ public class JPEGImageWriterImpl
 //					}
 //				}
 //			}
-
-
 			int width = aJPEG.mSOFSegment.getWidth();
 			int height = aJPEG.mSOFSegment.getHeight();
 			int maxSamplingX = aJPEG.mSOFSegment.getMaxHorSampling();

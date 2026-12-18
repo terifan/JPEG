@@ -12,8 +12,12 @@ import org.terifan.imageio.jpeg.SegmentMarker;
 
 public class JPEGExif
 {
-	private static final byte[] EXIF_HEADER = {'E', 'x', 'i', 'f', 0, 0};
+	private static final byte[] EXIF_HEADER =
+	{
+		'E', 'x', 'i', 'f', 0, 0
+	};
 	public static final int MAX_TIFF_LENGTH = 65535 - 2 - 6;
+
 
 	private JPEGExif()
 	{
@@ -21,8 +25,8 @@ public class JPEGExif
 
 
 	/**
-	 * Extracts EXIF from the JPEG header, or returns null if none is present.
-	 * Unsupported or unsafe-to-rewrite EXIF structures cause an IOException.
+	 * Extracts EXIF from the JPEG header, or returns null if none is present. Unsupported or unsafe-to-rewrite EXIF structures cause an
+	 * IOException.
 	 */
 	public static Exif extract(byte[] aImageData)
 	{
@@ -31,8 +35,8 @@ public class JPEGExif
 
 
 	/**
-	 * Extracts EXIF from the JPEG header, without reading the image body.
-	 * Unsupported or unsafe-to-rewrite EXIF structures cause an IOException.
+	 * Extracts EXIF from the JPEG header, without reading the image body. Unsupported or unsafe-to-rewrite EXIF structures cause an
+	 * IOException.
 	 */
 	public static Exif extract(InputStream aImageData)
 	{
@@ -81,12 +85,10 @@ public class JPEGExif
 
 
 	/**
-	 * Repairs the first EXIF segment so that {@link #extract(byte[])} returns a
-	 * usable directory. Invalid or unsupported entries are removed; if the TIFF
-	 * structure cannot be recovered, an empty directory is used. Unsupported but
-	 * otherwise valid entries, including GPS and maker notes, may be removed.
-	 * If no EXIF is present, an empty directory is added. A valid EXIF segment is
-	 * left unchanged. Other JPEG segments and the image data are preserved.
+	 * Repairs the first EXIF segment so that {@link #extract(byte[])} returns a usable directory. Invalid or unsupported entries are
+	 * removed; if the TIFF structure cannot be recovered, an empty directory is used. Unsupported but otherwise valid entries, including
+	 * GPS and maker notes, may be removed. If no EXIF is present, an empty directory is added. A valid EXIF segment is left unchanged.
+	 * Other JPEG segments and the image data are preserved.
 	 *
 	 * @throws IOException if the JPEG marker structure cannot be safely processed
 	 */
@@ -153,12 +155,10 @@ public class JPEGExif
 
 
 	/**
-	 * Replaces EXIF in a JPEG while retaining other APP1 segments and image data.
-	 * The EXIF argument is a TIFF payload, or null to remove EXIF.
-	 * The JPEG marker structure is checked, but its compressed pixels are not decoded.
+	 * Replaces EXIF in a JPEG while retaining other APP1 segments and image data. The EXIF argument is a TIFF payload, or null to remove
+	 * EXIF. The JPEG marker structure is checked, but its compressed pixels are not decoded.
 	 *
-	 * @throws IOException if the JPEG or TIFF is malformed, the EXIF payload cannot
-	 *   be safely rewritten, or it does not fit in APP1
+	 * @throws IOException if the JPEG or TIFF is malformed, the EXIF payload cannot be safely rewritten, or it does not fit in APP1
 	 */
 	public static byte[] replace(byte[] aImageData, byte[] aExifData) throws IOException
 	{
@@ -274,7 +274,9 @@ public class JPEGExif
 				int value;
 				do
 				{
-					while (in.readUnsignedByte() != 0xff) { }
+					while (in.readUnsignedByte() != 0xff)
+					{
+					}
 					do
 					{
 						value = in.readUnsignedByte();
@@ -288,9 +290,18 @@ public class JPEGExif
 			{
 				code = readMarker(in);
 			}
-			if (code == SegmentMarker.EOI.CODE) return;
-			if (code == SegmentMarker.SOI.CODE) throw new IOException("Unexpected JPEG SOI marker");
-			if (isStandalone(code)) continue;
+			if (code == SegmentMarker.EOI.CODE)
+			{
+				return;
+			}
+			if (code == SegmentMarker.SOI.CODE)
+			{
+				throw new IOException("Unexpected JPEG SOI marker");
+			}
+			if (isStandalone(code))
+			{
+				continue;
+			}
 			int length = in.readUnsignedShort();
 			if (length < 2 || length - 2 > in.available())
 			{

@@ -112,8 +112,8 @@ public class ImageTransdecode
 						int co = by * 4 * 8 + iy * 8 + 4 * bx + ix;
 						int cb = aWorkBlock[aC1][co];
 						int cr = aWorkBlock[aC2][co];
-						aOutput[by * 8 * 16 + bx * 8 + iy * 2 * 16 +  0 + ix * 2 + 0] = aColorSpace.decode(lu0, cb, cr);
-						aOutput[by * 8 * 16 + bx * 8 + iy * 2 * 16 +  0 + ix * 2 + 1] = aColorSpace.decode(lu1, cb, cr);
+						aOutput[by * 8 * 16 + bx * 8 + iy * 2 * 16 + 0 + ix * 2 + 0] = aColorSpace.decode(lu0, cb, cr);
+						aOutput[by * 8 * 16 + bx * 8 + iy * 2 * 16 + 0 + ix * 2 + 1] = aColorSpace.decode(lu1, cb, cr);
 						aOutput[by * 8 * 16 + bx * 8 + iy * 2 * 16 + 16 + ix * 2 + 0] = aColorSpace.decode(lu2, cb, cr);
 						aOutput[by * 8 * 16 + bx * 8 + iy * 2 * 16 + 16 + ix * 2 + 1] = aColorSpace.decode(lu3, cb, cr);
 					}

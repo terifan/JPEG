@@ -30,7 +30,7 @@ public class ImageSampler
 		aJPEG.mCoefficients = new int[numVerMCU][numHorMCU][blocks_in_MCU][64];
 
 		int[] raster = new int[mcuWidth * mcuHeight];
-		int[][] src = new int[numComponents][mcuWidth * mcuHeight];
+		int[][] src = new int[Math.max(3, numComponents)][mcuWidth * mcuHeight];
 
 		for (int mcuY = 0; mcuY < numVerMCU; mcuY++)
 		{
@@ -96,13 +96,13 @@ public class ImageSampler
 
 		for (int x = 0; w + x < aMcuWidth; x++)
 		{
-			for (int y = 0, o = w, s = aRaster[o - 1]; y < h; y++, o+=aMcuWidth)
+			for (int y = 0, o = w; y < h; y++, o += aMcuWidth)
 			{
-				aRaster[o + x] = s;
+				aRaster[o + x] = aRaster[o - 1];
 			}
 		}
 
-		for (int y = h, o = aMcuWidth * h; y < aMcuHeight; y++, o+=aMcuWidth)
+		for (int y = h, o = aMcuWidth * h; y < aMcuHeight; y++, o += aMcuWidth)
 		{
 			System.arraycopy(aRaster, o - aMcuWidth, aRaster, o, aMcuWidth);
 		}
@@ -115,8 +115,8 @@ public class ImageSampler
 		{
 			for (int x = 0; x < 8; x++, i++)
 			{
-				int v =
-					  aSrc[16 * (2 * y + 0) + 2 * x + 0]
+				int v
+					= aSrc[16 * (2 * y + 0) + 2 * x + 0]
 					+ aSrc[16 * (2 * y + 0) + 2 * x + 1]
 					+ aSrc[16 * (2 * y + 1) + 2 * x + 0]
 					+ aSrc[16 * (2 * y + 1) + 2 * x + 1];
@@ -133,8 +133,8 @@ public class ImageSampler
 		{
 			for (int x = 0; x < 8; x++)
 			{
-				int v =
-					  aSrc[16 * (2 * y + 0) + aOffsetX + x]
+				int v
+					= aSrc[16 * (2 * y + 0) + aOffsetX + x]
 					+ aSrc[16 * (2 * y + 1) + aOffsetX + x];
 
 				aDst[y * 8 + x] = (v + 1) / 2;
@@ -149,8 +149,8 @@ public class ImageSampler
 		{
 			for (int x = 0; x < 8; x++)
 			{
-				int v =
-					  aSrc[16 * y + aOffsetY + 2 * x + 0]
+				int v
+					= aSrc[16 * y + aOffsetY + 2 * x + 0]
 					+ aSrc[16 * y + aOffsetY + 2 * x + 1];
 
 				aDst[y * 8 + x] = (v + 1) / 2;
@@ -165,8 +165,8 @@ public class ImageSampler
 		{
 			for (int x = 0; x < 8; x++)
 			{
-				int v =
-					  aSrc[32 * y + aOffsetY + 4 * x + 0]
+				int v
+					= aSrc[32 * y + aOffsetY + 4 * x + 0]
 					+ aSrc[32 * y + aOffsetY + 4 * x + 1]
 					+ aSrc[32 * y + aOffsetY + 4 * x + 2]
 					+ aSrc[32 * y + aOffsetY + 4 * x + 3];
@@ -184,7 +184,6 @@ public class ImageSampler
 			System.arraycopy(aSrc, aSrcOffsetX + aSrcWidth * (aSrcOffsetY + y), aDst, 8 * y, 8);
 		}
 	}
-
 
 //	private static void print(int[] aArray, int aW, int aH)
 //	{

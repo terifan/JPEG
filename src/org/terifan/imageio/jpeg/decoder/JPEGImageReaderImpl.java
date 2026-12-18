@@ -81,17 +81,35 @@ public class JPEGImageReaderImpl
 					aJPEG.mAPP2Segment = new APP2Segment().decode(aInput).print(aJPEG, aLog);
 					break;
 				case APP14: // Adobe color profiles
-					aJPEG.mColorSpaceTransform = new APP14Segment().decode(aInput).print(aJPEG, aLog);
+					APP14Segment app14 = new APP14Segment().decode(aInput).print(aJPEG, aLog);
+					if (app14.isAdobe())
+					{
+						aJPEG.mColorSpaceTransform = app14;
+						if (aJPEG.mSOFSegment.getComponents() != null)
+						{
+							aJPEG.mColorSpace = aJPEG.guessColorSpace();
+							if (aImage != null && progressionLevel == 0)
+							{
+								aJPEG.mColorSpace.configureImageBuffer(aJPEG.mSOFSegment, aImage);
+							}
+						}
+					}
 					break;
 				case DQT: // Quantisations tables
 					aJPEG.mDQTSegment.decode(aInput).print(aJPEG, aLog);
 					break;
 				case DHT: // Huffman Table
-					if (aJPEG.mDHTSegment == null) aJPEG.mDHTSegment = new DHTSegment();
+					if (aJPEG.mDHTSegment == null)
+					{
+						aJPEG.mDHTSegment = new DHTSegment();
+					}
 					aJPEG.mDHTSegment.decode(aInput).print(aJPEG, aLog);
 					break;
 				case DAC: // Arithmetic Table
-					if (aJPEG.mDACSegment == null) aJPEG.mDACSegment = new DACSegment();
+					if (aJPEG.mDACSegment == null)
+					{
+						aJPEG.mDACSegment = new DACSegment();
+					}
 					aJPEG.mDACSegment.decode(aInput).print(aJPEG, aLog);
 					break;
 				case SOF3: // Lossless, Huffman
@@ -118,8 +136,8 @@ public class JPEGImageReaderImpl
 //					{
 //						aJPEG.mDHTSegment = new DHTSegment();
 //					}
-
 					SOFSegment sof = aJPEG.mSOFSegment.decode(aInput).setCompressionType(compression).print(aJPEG, aLog);
+					aJPEG.mColorSpace = aJPEG.guessColorSpace();
 
 					aDecodeCoefficients |= compression.isProgressive();
 
@@ -139,22 +157,22 @@ public class JPEGImageReaderImpl
 						aImage.endOfScan(progressionLevel);
 					}
 
-					mExecutorService = new FixedThreadExecutor(1f);
+					try (FixedThreadExecutor executor = new FixedThreadExecutor(1f))
+					{
+						mExecutorService = executor;
+						int streamOffset = aInput.getStreamOffset();
 
-					int streamOffset = aInput.getStreamOffset();
+						aJPEG.mSOSSegment = new SOSSegment().decode(aInput).print(aJPEG, aLog);
+						aJPEG.mSOSSegment.prepareMCU(aJPEG);
 
-					aJPEG.mSOSSegment = new SOSSegment().decode(aInput).print(aJPEG, aLog);
-					aJPEG.mSOSSegment.prepareMCU(aJPEG);
+						aInput.setHandleMarkers(true);
+						readCoefficients(aJPEG, aImage, aIDCT, decoder, aDecodeCoefficients);
+						aInput.setHandleMarkers(false);
 
-					aInput.setHandleMarkers(true);
-					readCoefficients(aJPEG, aImage, aIDCT, decoder, aDecodeCoefficients);
-					aInput.setHandleMarkers(false);
+						aLog.println("<image data %d bytes%s>", aInput.getStreamOffset() - streamOffset, aJPEG.mSOFSegment.getCompressionType().isProgressive() ? ", progression level " + (1 + progressionLevel) : "");
 
-					aLog.println("<image data %d bytes%s>", aInput.getStreamOffset() - streamOffset, aJPEG.mSOFSegment.getCompressionType().isProgressive() ? ", progression level " + (1 + progressionLevel) : "");
-
-					progressionLevel++;
-
-					mExecutorService.close();
+						progressionLevel++;
+					}
 
 					break;
 				case DRI: // Restart marker
@@ -173,7 +191,7 @@ public class JPEGImageReaderImpl
 				case APP12:
 				case APP13:
 				case COM: // Comment
-					// TODO
+				// TODO
 				default:
 					int length = aInput.readInt16() - 2;
 					aInput.skipBytes(length);
@@ -194,7 +212,6 @@ public class JPEGImageReaderImpl
 		int mcuHeight = 8 * maxSamplingY;
 
 //		System.out.println(maxSamplingX+" "+maxSamplingY+" "+numHorMCU+" "+numVerMCU+" "+mcuWidth+" "+mcuHeight+" "+aJPEG.mCoefficients.length+" "+aJPEG.mSOFSegment.getSubsamplingMode());
-
 		aDecoder.startPass(aJPEG);
 
 		int[][] mcu = new int[aJPEG.mSOFSegment.getMaxBlocksInMCU()][64];
@@ -243,8 +260,6 @@ public class JPEGImageReaderImpl
 //						mcuX = 0;
 //						mcuY++;
 //					}
-
-
 //					for (int blockIndex = 0; blockIndex < comp.getHorSampleFactor() * comp.getVerSampleFactor(); )
 //					{
 //						System.arraycopy(mcu[blockIndex], 0, aJPEG.mCoefficients[mcuY][mcuX][blockIndex], 0, 64);
@@ -257,7 +272,6 @@ public class JPEGImageReaderImpl
 //						}
 //					}
 //				}
-
 //				for (int mcuY = 0; mcuY < numVerMCU; mcuY++)
 //				{
 //					if (mcuY * mcuHeight + blockY * 8 < aJPEG.mSOFSegment.getHeight())
@@ -274,7 +288,7 @@ public class JPEGImageReaderImpl
 //								{
 //									if (mcuX * mcuWidth + blockX * 8 < aJPEG.mSOFSegment.getWidth())
 //									{
-////										aJPEG.mCoefficients[mcuY][mcuX][comp.getComponentBlockOffset() + comp.getHorSampleFactor() * blockY + blockX] = mcu[blockIndex];
+			////										aJPEG.mCoefficients[mcuY][mcuX][comp.getComponentBlockOffset() + comp.getHorSampleFactor() * blockY + blockX] = mcu[blockIndex];
 //
 //										System.arraycopy(mcu[blockIndex], 0, aJPEG.mCoefficients[mcuY][mcuX][comp.getComponentBlockOffset() + comp.getHorSampleFactor() * blockY + blockX], 0, 64);
 //
@@ -310,7 +324,7 @@ public class JPEGImageReaderImpl
 
 								if (mcuX < numHorMCU - 1 || mcuX * mcuWidth + blockX * 8 < aJPEG.mSOFSegment.getWidth())
 								{
-									mcu[0] = aJPEG.mCoefficients[mcuY][mcuX][comp.getComponentBlockOffset() + comp.getHorSampleFactor() * blockY + blockX];
+									mcu[0] = aJPEG.mCoefficients[aDecodeCoefficients ? mcuY : 0][mcuX][comp.getComponentBlockOffset() + comp.getHorSampleFactor() * blockY + blockX];
 
 									aDecoder.decodeMCU(aJPEG, mcu);
 								}
@@ -319,7 +333,7 @@ public class JPEGImageReaderImpl
 					}
 				}
 
-				update(aJPEG, aIDCT, mcuY, aJPEG.mCoefficients[mcuY], aImage);
+				update(aJPEG, aIDCT, mcuY, aJPEG.mCoefficients[aDecodeCoefficients ? mcuY : 0], aImage);
 			}
 		}
 		else if (aDecodeCoefficients)
@@ -353,14 +367,7 @@ public class JPEGImageReaderImpl
 			{
 				for (int mcuX = 0; mcuX < numHorMCU; mcuX++)
 				{
-					try
-					{
 					aDecoder.decodeMCU(aJPEG, mcu);
-					}
-					catch (Exception e)
-					{
-						e.printStackTrace(System.out);
-					}
 
 					for (int ci = 0, blockIndex = 0; ci < aJPEG.mSOSSegment.mScanBlockCount; ci++)
 					{
@@ -409,22 +416,15 @@ public class JPEGImageReaderImpl
 		int mcuW = 8 * sof.getMaxHorSampling();
 		int mcuH = 8 * sof.getMaxVerSampling();
 
-		mExecutorService.submit(()->
+		mExecutorService.submit(() ->
 		{
-			try
+			for (int mcuX = 0; mcuX < numHorMCU; mcuX++)
 			{
-				for (int mcuX = 0; mcuX < numHorMCU; mcuX++)
-				{
-					int[] output = new int[mcuW * mcuH];
+				int[] output = new int[mcuW * mcuH];
 
-					ImageTransdecode.transform(aJPEG, aIDCT, aImage, workBlock[mcuX], output);
+				ImageTransdecode.transform(aJPEG, aIDCT, aImage, workBlock[mcuX], output);
 
-					aImage.setRGB(mcuX * mcuW, aMCUY * mcuH, mcuW, mcuH, output);
-				}
-			}
-			catch (Exception e)
-			{
-				e.printStackTrace(System.out);
+				aImage.setRGB(mcuX * mcuW, aMCUY * mcuH, mcuW, mcuH, output);
 			}
 		});
 	}

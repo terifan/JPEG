@@ -24,11 +24,13 @@ public class JPEGEntropyState
 	public int decode_mcu;
 
 	// encode -------
-
-	public int sc;        /* counter for stacked 0xFF values which might overflow */
-	public int zc;          /* counter for pending 0x00 output values which might *
+	public int sc;
+	/* counter for stacked 0xFF values which might overflow */
+	public int zc;
+	/* counter for pending 0x00 output values which might *
 							* be discarded at the end ("Pacman" termination) */
-	public int buffer;                /* buffer for most recent output byte != 0xFF */
+	public int buffer;
+	/* buffer for most recent output byte != 0xFF */
 	public int next_restart_num;
 
 	public int encode_mcu;

@@ -11,7 +11,7 @@ class Reader
 	private boolean[] mAccessMap;
 
 
-	public Reader(byte [] aData)
+	public Reader(byte[] aData)
 	{
 		mBuffer = ByteBuffer.wrap(aData);
 		mAccessMap = new boolean[aData.length];
@@ -135,7 +135,7 @@ class Reader
 
 		if ((i % 40) != 39)
 		{
-			System.out.println(new String(new byte[3 * (40 - (i % 40)) + (39 - (i % 40))/8]).replace('\u0000', ' ') + " " + s);
+			System.out.println(new String(new byte[3 * (40 - (i % 40)) + (39 - (i % 40)) / 8]).replace('\u0000', ' ') + " " + s);
 		}
 
 		mBuffer.position(pos);

@@ -110,7 +110,6 @@ public class JPEGBitInputStream extends InputStream
 		skipBitsImpl(aLength);
 
 //		System.out.print("#"+aLength+"="+value+"# ");
-
 		return value;
 	}
 

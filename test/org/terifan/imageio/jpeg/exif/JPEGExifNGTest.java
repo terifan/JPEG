@@ -6,12 +6,14 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import javax.imageio.ImageIO;
 import org.terifan.imageio.jpeg.APP1Segment;
+import org.terifan.imageio.jpeg.ColorSpaceNGTest;
 import org.terifan.imageio.jpeg.encoder.JPEGBitOutputStream;
 import static org.testng.Assert.*;
 import org.testng.annotations.Test;
@@ -413,7 +415,11 @@ public class JPEGExifNGTest
 	@Test
 	public void testAddingTags() throws IOException
 	{
-		byte[] data1 = JPEGExifNGTest.class.getResourceAsStream("testimg.jpg").readAllBytes();
+		byte[] data1;
+		try (InputStream in = ColorSpaceNGTest.class.getResourceAsStream("testimg.jpg"))
+		{
+			data1 = in.readAllBytes();
+		}
 
 		Exif exif1 = JPEGExif.extract(data1);
 

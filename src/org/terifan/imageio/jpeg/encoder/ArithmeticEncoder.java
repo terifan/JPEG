@@ -59,7 +59,7 @@ public class ArithmeticEncoder implements Encoder
 	/* JPEG limit on sampling factors */
 
 
-	/* The following two definitions specify the allocation chunk size
+ /* The following two definitions specify the allocation chunk size
 	 * for the statistics area.
 	 * According to sections F.1.4.4.1.3 and F.1.4.4.2, we need at least
 	 * 49 statistics bins for DC, and 245 statistics bins for AC coding.
@@ -107,7 +107,7 @@ public class ArithmeticEncoder implements Encoder
 	 #define CALCULATE_SPECTRAL_CONDITIONING
 	 */
 
-	/* IRIGHT_SHIFT is like RIGHT_SHIFT, but works on int rather than INT32.
+ /* IRIGHT_SHIFT is like RIGHT_SHIFT, but works on int rather than INT32.
 	 * We assume that int right shift is unsigned if INT32 right shift is,
 	 * which should be safe.
 	 */
@@ -141,7 +141,7 @@ public class ArithmeticEncoder implements Encoder
 
 		/* Section D.1.8: Termination of encoding */
 
-		/* Find the e->c in the coding interval with the largest
+ /* Find the e->c in the coding interval with the largest
 		 * number of trailing zero bits */
 		if ((temp = ((e.a - 1 + e.c) & 0xFFFF0000L)) < e.c)
 		{
@@ -282,7 +282,7 @@ public class ArithmeticEncoder implements Encoder
 		qe >>= 8;
 		/* Next_Index_MPS */
 
-		/* Encode & estimation procedures per sections D.1.4 & D.1.5 */
+ /* Encode & estimation procedures per sections D.1.4 & D.1.5 */
 		e.a -= qe;
 		if (val != (st[sv] >> 7))
 		{
@@ -304,7 +304,8 @@ public class ArithmeticEncoder implements Encoder
 			/* Encode the more probable symbol */
 			if (e.a >= 0x8000)
 			{
-				return;  /* A >= 0x8000 . ready, no renormalization required */
+				return;
+				/* A >= 0x8000 . ready, no renormalization required */
 			}
 			if (e.a < qe)
 			{
@@ -489,7 +490,7 @@ public class ArithmeticEncoder implements Encoder
 
 			/* Sections F.1.4.1 & F.1.4.4.1: Encoding of DC coefficients */
 
-			/* Table F.4: Point to statistics bin S0 for DC coefficient coding */
+ /* Table F.4: Point to statistics bin S0 for DC coefficient coding */
 			st = entropy.dc_stats[tbl];
 			st_off = entropy.dc_context[ci];
 
@@ -505,7 +506,7 @@ public class ArithmeticEncoder implements Encoder
 				entropy.last_dc_val[ci] = m;
 				arith_encode(aJPEG, st, st_off, 1);
 				/* Figure F.6: Encoding nonzero value v */
-				/* Figure F.7: Encoding the sign of v */
+ /* Figure F.7: Encoding the sign of v */
 				if (v > 0)
 				{
 					arith_encode(aJPEG, st, st_off + 1, 0);
@@ -546,11 +547,13 @@ public class ArithmeticEncoder implements Encoder
 				/* Section F.1.4.4.1.2: Establish dc_context conditioning category */
 				if (m < (int)((1L << aJPEG.mDACSegment.mArithDCL[tbl]) >> 1))
 				{
-					entropy.dc_context[ci] = 0;	/* zero diff category */
+					entropy.dc_context[ci] = 0;
+					/* zero diff category */
 				}
 				else if (m > (int)((1L << aJPEG.mDACSegment.mArithDCU[tbl]) >> 1))
 				{
-					entropy.dc_context[ci] += 8;	/* large diff category */
+					entropy.dc_context[ci] += 8;
+					/* large diff category */
 				}
 				/* Figure F.9: Encoding the magnitude bit pattern of v */
 				st_off += 14;
@@ -597,7 +600,7 @@ public class ArithmeticEncoder implements Encoder
 
 		/* Sections F.1.4.2 & F.1.4.4.2: Encoding of AC coefficients */
 
-		/* Establish EOB (end-of-block) index */
+ /* Establish EOB (end-of-block) index */
 		ke = aJPEG.mSOSSegment.Se;
 		do
 		{
@@ -767,7 +770,7 @@ public class ArithmeticEncoder implements Encoder
 
 		/* Section G.1.3.3: Encoding of AC coefficients */
 
-		/* Establish EOB (end-of-block) index */
+ /* Establish EOB (end-of-block) index */
 		ke = aJPEG.mSOSSegment.Se;
 		do
 		{
@@ -820,7 +823,8 @@ public class ArithmeticEncoder implements Encoder
 			st_off = 3 * k;
 			if (k >= kex)
 			{
-				arith_encode(aJPEG, st, st_off, 0);	/* EOB decision */
+				arith_encode(aJPEG, st, st_off, 0);
+				/* EOB decision */
 			}
 			for (;;)
 			{
@@ -948,7 +952,7 @@ public class ArithmeticEncoder implements Encoder
 				entropy.last_dc_val[ci] = block[0];
 				arith_encode(aJPEG, st, st_off, 1);
 				/* Figure F.6: Encoding nonzero value v */
-				/* Figure F.7: Encoding the sign of v */
+ /* Figure F.7: Encoding the sign of v */
 				if (v > 0)
 				{
 					arith_encode(aJPEG, st, st_off + 1, 0);
@@ -989,11 +993,13 @@ public class ArithmeticEncoder implements Encoder
 				/* Section F.1.4.4.1.2: Establish dc_context conditioning category */
 				if (m < (int)((1L << aJPEG.mDACSegment.mArithDCL[tbl]) >> 1))
 				{
-					entropy.dc_context[ci] = 0;	/* zero diff category */
+					entropy.dc_context[ci] = 0;
+					/* zero diff category */
 				}
 				else if (m > (int)((1L << aJPEG.mDACSegment.mArithDCU[tbl]) >> 1))
 				{
-					entropy.dc_context[ci] += 8;	/* large diff category */
+					entropy.dc_context[ci] += 8;
+					/* large diff category */
 				}
 				/* Figure F.9: Encoding the magnitude bit pattern of v */
 				st_off += 14;
@@ -1010,8 +1016,14 @@ public class ArithmeticEncoder implements Encoder
 			}
 			tbl = compptr.getTableAC();
 
-			if (tbl >= entropy.ac_stats.length) throw new IllegalArgumentException("ac_stats: " + tbl+" >= "+entropy.ac_stats.length);
-			if (tbl >= aJPEG.mDACSegment.mArithACK.length) throw new IllegalArgumentException("arith_ac_K: " + tbl+" >= "+aJPEG.mDACSegment.mArithACK.length);
+			if (tbl >= entropy.ac_stats.length)
+			{
+				throw new IllegalArgumentException("ac_stats: " + tbl + " >= " + entropy.ac_stats.length);
+			}
+			if (tbl >= aJPEG.mDACSegment.mArithACK.length)
+			{
+				throw new IllegalArgumentException("arith_ac_K: " + tbl + " >= " + aJPEG.mDACSegment.mArithACK.length);
+			}
 
 			/* Establish EOB (end-of-block) index */
 			do
@@ -1037,7 +1049,7 @@ public class ArithmeticEncoder implements Encoder
 				}
 				arith_encode(aJPEG, st, st_off + 1, 1);
 				/* Figure F.6: Encoding nonzero value v */
-				/* Figure F.7: Encoding the sign of v */
+ /* Figure F.7: Encoding the sign of v */
 				if (v > 0)
 				{
 					arith_encode(aJPEG, entropy.fixed_bin, 0, 0);
@@ -1120,7 +1132,7 @@ public class ArithmeticEncoder implements Encoder
 
 		/* We assume jcmaster.c already validated the progressive scan parameters. */
 
-		/* Select execution routines */
+ /* Select execution routines */
 		if (mProgressive)
 		{
 			if (aJPEG.mSOSSegment.Ah == 0)
@@ -1166,7 +1178,7 @@ public class ArithmeticEncoder implements Encoder
 				if (entropy.dc_stats[tbl] == null)
 				{
 				}
-					entropy.dc_stats[tbl] = new int[DC_STAT_BINS];
+				entropy.dc_stats[tbl] = new int[DC_STAT_BINS];
 				/* Initialize DC predictions to 0 */
 				entropy.last_dc_val[ci] = 0;
 				entropy.dc_context[ci] = 0;
@@ -1182,7 +1194,7 @@ public class ArithmeticEncoder implements Encoder
 				if (entropy.ac_stats[tbl] == null)
 				{
 				}
-					entropy.ac_stats[tbl] = new int[AC_STAT_BINS];
+				entropy.ac_stats[tbl] = new int[AC_STAT_BINS];
 //				if (cinfo.mProgressive)
 //				{
 //					/* Section G.1.3.2: Set appropriate arithmetic conditioning value Kx */
@@ -1200,7 +1212,7 @@ public class ArithmeticEncoder implements Encoder
 		entropy.buffer = -1;
 		/* empty */
 
-		/* Initialize restart stuff */
+ /* Initialize restart stuff */
 		entropy.restarts_to_go = aJPEG.mRestartInterval;
 		entropy.next_restart_num = 0;
 	}
@@ -1214,8 +1226,10 @@ public class ArithmeticEncoder implements Encoder
 	{
 		mProgressive = aProgressive;
 
-		if(mEntropyState==null)
-		mEntropyState = new JPEGEntropyState();
+		if (mEntropyState == null)
+		{
+			mEntropyState = new JPEGEntropyState();
+		}
 		int i;
 
 		/* Mark tables unallocated */

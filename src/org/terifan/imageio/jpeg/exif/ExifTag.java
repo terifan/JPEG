@@ -7,8 +7,8 @@ import static org.terifan.imageio.jpeg.exif.ExifFormat.UBYTE;
 
 public class ExifTag
 {
-	private final static String TABLE =
-		"""
+	private final static String TABLE
+		= """
 		ImageWidth, 0100, USHORT
 		ImageHeight, 0101, USHORT
 		ImageDescription, 010e, ASCII
@@ -119,7 +119,6 @@ public class ExifTag
 
 	private final static HashMap<Integer, ExifTag> mTags = new HashMap<>();
 	private final static HashMap<String, ExifTag> mTagsByName = new HashMap<>();
-
 
 	public final String name;
 	public final int code;

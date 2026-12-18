@@ -41,10 +41,16 @@ public class APP1Segment extends Segment
 		for (int i = 0; i < length; i++)
 		{
 			int value = aBitStream.readInt8();
-			if (value < 0) throw new IOException("Truncated APP1 segment");
+			if (value < 0)
+			{
+				throw new IOException("Truncated APP1 segment");
+			}
 			data[i] = (byte)value;
 		}
-		byte[] header = {'E', 'x', 'i', 'f', 0, 0};
+		byte[] header =
+		{
+			'E', 'x', 'i', 'f', 0, 0
+		};
 		if (length >= header.length && Arrays.equals(data, 0, header.length, header, 0, header.length))
 		{
 			mExif = new Exif().decode(Arrays.copyOfRange(data, header.length, length));

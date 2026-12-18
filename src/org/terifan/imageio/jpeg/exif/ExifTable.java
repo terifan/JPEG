@@ -14,16 +14,7 @@ import org.terifan.imageio.jpeg.Log;
 
 /**
  *
- * 16 entry count
- * for each entry
- * {
- *    16 tag
- *    16 format
- *    32 length
- *    32 value
- * }
- * 32 next pointer
- * ?? entry data
+ * 16 entry count for each entry { 16 tag 16 format 32 length 32 value } 32 next pointer ?? entry data
  *
  */
 public class ExifTable
@@ -32,11 +23,13 @@ public class ExifTable
 	{
 		private final int mOffset;
 
+
 		InvalidEntryException(int aOffset, Exception aCause)
 		{
 			super("Invalid EXIF entry at offset " + aOffset + ": " + aCause.getMessage(), aCause);
 			mOffset = aOffset;
 		}
+
 
 		int getOffset()
 		{
@@ -164,7 +157,10 @@ public class ExifTable
 
 	private void read(byte[] aExifData, Reader aReader, int aDepth) throws IOException
 	{
-		if (aDepth > 64) throw new IOException("EXIF IFD nesting is too deep");
+		if (aDepth > 64)
+		{
+			throw new IOException("EXIF IFD nesting is too deep");
+		}
 		int entryCount = aReader.readInt16();
 		if ((long)entryCount * 12 + 4 > aReader.capacity() - aReader.position())
 		{
@@ -256,7 +252,9 @@ public class ExifTable
 					}
 					String value = StandardCharsets.UTF_16LE.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
 					if (!value.endsWith("\0") || value.substring(0, value.length() - 1).indexOf('\0') >= 0)
+					{
 						throw new IOException("Invalid UTF-16 EXIF field terminator");
+					}
 					output = value.substring(0, value.length() - 1);
 				}
 				else
@@ -268,22 +266,38 @@ public class ExifTable
 			case ASCII:
 				byte[] ascii = aLength <= 4 ? toBuffer(aValue, aLength, aReader.isBigEndian()) : readBuffer(aReader, aValue, aLength);
 				if (ascii.length == 0 || ascii[ascii.length - 1] != 0)
+				{
 					throw new IOException("Unterminated EXIF ASCII field");
+				}
 				for (int i = 0; i < ascii.length - 1; i++)
-					if (ascii[i] <= 0) throw new IOException("Unsupported EXIF ASCII field");
+				{
+					if (ascii[i] <= 0)
+					{
+						throw new IOException("Unsupported EXIF ASCII field");
+					}
+				}
 				output = new String(ascii, 0, ascii.length - 1, StandardCharsets.US_ASCII);
 				break;
 			case USHORT:
-				if (aLength != 1) throw new IOException("Unsupported EXIF SHORT array");
+				if (aLength != 1)
+				{
+					throw new IOException("Unsupported EXIF SHORT array");
+				}
 				output = aReader.isBigEndian() ? aValue >>> 16 : aValue & 0xffff;
 				break;
 			case ULONG:
-				if (aLength != 1) throw new IOException("Unsupported EXIF LONG array");
+				if (aLength != 1)
+				{
+					throw new IOException("Unsupported EXIF LONG array");
+				}
 				output = aValue;
 				break;
 			case URATIONAL:
 			case RATIONAL:
-				if (aLength != 1) throw new IOException("Unsupported EXIF RATIONAL array");
+				if (aLength != 1)
+				{
+					throw new IOException("Unsupported EXIF RATIONAL array");
+				}
 				aReader.position(aValue);
 				int numerator = aReader.readInt32();
 				int denominator = aReader.readInt32();
@@ -291,7 +305,10 @@ public class ExifTable
 				rationalDenominator = denominator;
 				long n = format == ExifFormat.URATIONAL ? Integer.toUnsignedLong(numerator) : numerator;
 				long d = format == ExifFormat.URATIONAL ? Integer.toUnsignedLong(denominator) : denominator;
-				if (d == 0) throw new IOException("Invalid EXIF rational denominator");
+				if (d == 0)
+				{
+					throw new IOException("Invalid EXIF rational denominator");
+				}
 				output = n / (double)d;
 				break;
 			case UNDEFINED:
@@ -416,7 +433,10 @@ public class ExifTable
 		}
 		ArrayList<ExifEntry> entries = new ArrayList<>(mEntries);
 		ExifEntry tablePointer = mTables.isEmpty() ? null : new ExifEntry(ExifTag.valueOf("ExifOffset"), 0);
-		if (tablePointer != null) entries.add(tablePointer);
+		if (tablePointer != null)
+		{
+			entries.add(tablePointer);
+		}
 		entries.sort(Comparator.comparingInt(entry -> entry.getTag().code));
 
 		mContentOffset = aWriter.position();
@@ -441,7 +461,10 @@ public class ExifTable
 			{
 				thumbnailRecordOffset = aWriter.position();
 			}
-			if (entry == tablePointer) tablePointerOffset = aWriter.position();
+			if (entry == tablePointer)
+			{
+				tablePointerOffset = aWriter.position();
+			}
 
 			if (VERBOSE)
 			{
@@ -462,7 +485,9 @@ public class ExifTable
 				case USHORT:
 				{
 					if (!(entry.getValue() instanceof Integer) || (Integer)entry.getValue() < 0 || (Integer)entry.getValue() > 65535)
+					{
 						throw new IOException("EXIF SHORT value out of range");
+					}
 					aWriter.writeInt32(1);
 					aWriter.writeInt32(aWriter.isBigEndian() ? ((Integer)entry.getValue() << 16) : ((Integer)entry.getValue()));
 					break;
@@ -470,10 +495,18 @@ public class ExifTable
 				case UBYTE:
 				{
 					byte[] chunk;
-					if (entry.getValue() instanceof byte[] v) chunk = v;
+					if (entry.getValue() instanceof byte[] v)
+					{
+						chunk = v;
+					}
 					else if (entry.getTag().code >= 0x9c9b && entry.getTag().code <= 0x9c9f)
+					{
 						chunk = (entry.getValue().toString() + "\0").getBytes(StandardCharsets.UTF_16LE);
-					else throw new IOException("EXIF BYTE value must be a byte array");
+					}
+					else
+					{
+						throw new IOException("EXIF BYTE value must be a byte array");
+					}
 					writeBytes(aWriter, dataOutput, dataOffset, chunk);
 					break;
 				}
@@ -481,7 +514,10 @@ public class ExifTable
 				case URATIONAL:
 				{
 					double value = ((Number)entry.getValue()).doubleValue();
-					if (!Double.isFinite(value)) throw new IOException("Invalid EXIF rational");
+					if (!Double.isFinite(value))
+					{
+						throw new IOException("Invalid EXIF rational");
+					}
 					int numerator;
 					int denominator;
 					if (entry.hasOriginalRational())
@@ -494,14 +530,22 @@ public class ExifTable
 						BigDecimal decimal = BigDecimal.valueOf(value).stripTrailingZeros();
 						BigInteger n = decimal.unscaledValue();
 						BigInteger d = BigInteger.ONE;
-						if (decimal.scale() > 0) d = BigInteger.TEN.pow(decimal.scale());
-						else n = n.multiply(BigInteger.TEN.pow(-decimal.scale()));
+						if (decimal.scale() > 0)
+						{
+							d = BigInteger.TEN.pow(decimal.scale());
+						}
+						else
+						{
+							n = n.multiply(BigInteger.TEN.pow(-decimal.scale()));
+						}
 						BigInteger gcd = n.gcd(d);
 						n = n.divide(gcd);
 						d = d.divide(gcd);
 						boolean unsigned = entry.getTag().format == ExifFormat.URATIONAL;
 						if (n.bitLength() > (unsigned ? 32 : 31) || d.bitLength() > (unsigned ? 32 : 31) || unsigned && n.signum() < 0)
+						{
 							throw new IOException("EXIF rational cannot be represented exactly");
+						}
 						numerator = n.intValue();
 						denominator = d.intValue();
 					}
@@ -516,13 +560,15 @@ public class ExifTable
 				{
 					String value = entry.getValue().toString();
 					if (!StandardCharsets.US_ASCII.newEncoder().canEncode(value) || value.indexOf('\0') >= 0)
+					{
 						throw new IOException("EXIF ASCII value contains non-ASCII or NUL characters");
+					}
 					writeBytes(aWriter, dataOutput, dataOffset, (value + "\0").getBytes(StandardCharsets.US_ASCII));
 					break;
 				}
 				case UNDEFINED:
 				{
-					byte [] chunk;
+					byte[] chunk;
 					if (entry.getValue() instanceof byte[] v)
 					{
 						chunk = v;
@@ -552,7 +598,10 @@ public class ExifTable
 		for (ExifTable table : mTables)
 		{
 			aWriter.position(aWriter.size());
-			if ((aWriter.position() & 1) != 0) aWriter.writeInt8(0);
+			if ((aWriter.position() & 1) != 0)
+			{
+				aWriter.writeInt8(0);
+			}
 			table.write(aWriter, aVisited, aDepth + 1);
 		}
 
@@ -639,7 +688,10 @@ public class ExifTable
 		{
 			aWriter.writeInt32(aDataOffset + aData.size());
 			aData.write(aBytes);
-			if ((aData.size() & 1) != 0) aData.writeInt8(0);
+			if ((aData.size() & 1) != 0)
+			{
+				aData.writeInt8(0);
+			}
 		}
 	}
 }

@@ -45,7 +45,6 @@ public class HuffmanEncoder implements Encoder
 
 	int MAX_COEF_BITS = 10;
 
-
 	private OutputStream mOutputStream;
 	private boolean mProgressive;
 
@@ -63,7 +62,7 @@ public class HuffmanEncoder implements Encoder
 		/* code for each symbol */
 		int[] ehufsi = new int[256];
 		/* length of code for each symbol */
-		/* If no code has been allocated for a symbol S, ehufsi[S] contains 0 */
+ /* If no code has been allocated for a symbol S, ehufsi[S] contains 0 */
 	}
 
 
@@ -92,18 +91,20 @@ public class HuffmanEncoder implements Encoder
 
 		/* Following fields used only in progressive mode */
 
-		/* Mode flag: TRUE for optimization, FALSE for actual data output */
+ /* Mode flag: TRUE for optimization, FALSE for actual data output */
 		boolean gather_statistics;
 
 		/* next_output_byte/free_in_buffer are local copies of cinfo.dest fields.
 		 */
 		int next_output_byte_offset;
-		byte[] next_output_byte = new byte[16]; 		/* => next byte to write in buffer */
-		int free_in_buffer = 16; 		/* # of byte spaces remaining in buffer */
+		byte[] next_output_byte = new byte[16];
+		/* => next byte to write in buffer */
+		int free_in_buffer = 16;
+		/* # of byte spaces remaining in buffer */
 		JPEG cinfo;
 		/* link to cinfo (needed for dump_buffer) */
 
-		/* Coding status for AC components */
+ /* Coding status for AC components */
 		int ac_tbl_no;
 		/* the table number of the single component */
 		int EOBRUN;
@@ -112,7 +113,7 @@ public class HuffmanEncoder implements Encoder
 		/* # of buffered correction bits before MCU */
 		int[] bit_buffer;
 		/* buffer for correction bits (1 per char) */
-		/* packing correction bits tightly would save some space but cost time... */
+ /* packing correction bits tightly would save some space but cost time... */
 
 		private working_state working_state = new working_state();
 
@@ -121,14 +122,17 @@ public class HuffmanEncoder implements Encoder
 		/* Bit buffer & DC state at start of MCU */
 	}
 
+
 	/* Working state while writing an MCU (sequential mode).
 	 * This struct contains all the fields that are needed by subroutines.
 	 */
 	private static class working_state
 	{
 		int next_output_byte_offset;
-		byte[] next_output_byte = new byte[16]; 	/* => next byte to write in buffer */
-		int free_in_buffer = 16; 	/* # of byte spaces remaining in buffer */
+		byte[] next_output_byte = new byte[16];
+		/* => next byte to write in buffer */
+		int free_in_buffer = 16;
+		/* # of byte spaces remaining in buffer */
 
 		savable_state cur = new savable_state();
 		/* Current bit buffer & DC state */
@@ -161,7 +165,7 @@ public class HuffmanEncoder implements Encoder
 		 * paralleling the order of the symbols themselves in htbl.huffval[].
 		 */
 
-		/* Find the input Huffman table */
+ /* Find the input Huffman table */
 		if (tblno < 0 || tblno >= NUM_HUFF_TBLS)
 		{
 			throw new IllegalStateException("JERR_NO_HUFF_TABLE" + tblno);
@@ -196,7 +200,7 @@ public class HuffmanEncoder implements Encoder
 		lastp = p;
 
 		/* Figure C.2: generate the codes themselves */
-		/* We also validate that the counts represent a legal Huffman code tree. */
+ /* We also validate that the counts represent a legal Huffman code tree. */
 		code = 0;
 		si = huffsize[0];
 		p = 0;
@@ -219,9 +223,9 @@ public class HuffmanEncoder implements Encoder
 		}
 
 		/* Figure C.3: generate encoding tables */
-		/* These are code and size indexed by symbol value */
+ /* These are code and size indexed by symbol value */
 
-		/* Set all codeless symbols to have code length 0;
+ /* Set all codeless symbols to have code length 0;
 		 * this lets us detect duplicate VAL entries here, and later
 		 * allows emit_bits to detect any attempt to emit such symbols.
 		 */
@@ -255,7 +259,7 @@ public class HuffmanEncoder implements Encoder
 	 * that is, entropy.gather_statistics == FALSE.
 	 */
 
-	/* Emit a byte, taking 'action' if must suspend. */
+ /* Emit a byte, taking 'action' if must suspend. */
 	private void emit_byte_s(working_state state, int val) throws IOException
 	{
 		state.next_output_byte[state.next_output_byte_offset++] = (byte)val;
@@ -297,7 +301,7 @@ public class HuffmanEncoder implements Encoder
 
 	/* Outputting bits to the file */
 
-	/* Only the right 24 bits of put_buffer are used; the valid bits are
+ /* Only the right 24 bits of put_buffer are used; the valid bits are
 	 * left-justified in this part.  At most 16 bits can be passed to emit_bits
 	 * in one call, and we never retain more than 7 bits in put_buffer
 	 * between calls, so 24 bits are sufficient.
@@ -323,7 +327,7 @@ public class HuffmanEncoder implements Encoder
 		put_buffer <<= 24 - put_bits;
 		/* align incoming bits */
 
-		/* and merge with old buffer contents */
+ /* and merge with old buffer contents */
 		put_buffer |= state.cur.put_buffer;
 
 		while (put_bits >= 8)
@@ -360,7 +364,8 @@ public class HuffmanEncoder implements Encoder
 
 		if (entropy.gather_statistics)
 		{
-			return;			/* do nothing if we're only getting stats */
+			return;
+			/* do nothing if we're only getting stats */
 		}
 
 		/* mask off any extra bits in code */
@@ -372,7 +377,7 @@ public class HuffmanEncoder implements Encoder
 		put_buffer <<= 24 - put_bits;
 		/* align incoming bits */
 
-		/* and merge with old buffer contents */
+ /* and merge with old buffer contents */
 		put_buffer |= entropy.saved.put_buffer;
 
 		while (put_bits >= 8)
@@ -407,7 +412,10 @@ public class HuffmanEncoder implements Encoder
 
 	private void flush_bits_e(huff_entropy_encoder entropy) throws IOException
 	{
-		if (entropy.gather_statistics) return;
+		if (entropy.gather_statistics)
+		{
+			return;
+		}
 
 		emit_bits_e(entropy, 0x7F, 7);
 		/* fill any partial byte with ones */
@@ -455,7 +463,8 @@ public class HuffmanEncoder implements Encoder
 	{
 		if (entropy.gather_statistics)
 		{
-			return;			/* no real work */
+			return;
+			/* no real work */
 		}
 
 		while (nbits > 0)
@@ -602,8 +611,8 @@ public class HuffmanEncoder implements Encoder
 			{
 				temp = -temp;
 				/* temp is abs value of input */
-				/* For a negative input, want temp2 = bitwise complement of abs(input) */
-				/* This code assumes we are on a two's complement machine */
+ /* For a negative input, want temp2 = bitwise complement of abs(input) */
+ /* This code assumes we are on a two's complement machine */
 				temp2--;
 			}
 
@@ -626,7 +635,7 @@ public class HuffmanEncoder implements Encoder
 			emit_dc_symbol(entropy, tbl, nbits);
 
 			/* Emit that number of bits of the value, if positive, */
-			/* or the complement of its magnitude, if negative. */
+ /* or the complement of its magnitude, if negative. */
 			if (nbits != 0)
 			/* emit_bits rejects calls with size 0 */
 			{
@@ -709,7 +718,7 @@ public class HuffmanEncoder implements Encoder
 				/* temp is abs value of input */
 				temp >>= Al;
 				/* apply the point transform */
-				/* For a negative coef, want temp2 = bitwise complement of abs(coef) */
+ /* For a negative coef, want temp2 = bitwise complement of abs(coef) */
 				temp2 = ~temp;
 			}
 			else
@@ -754,7 +763,7 @@ public class HuffmanEncoder implements Encoder
 			emit_ac_symbol(entropy, entropy.ac_tbl_no, (r << 4) + nbits);
 
 			/* Emit that number of bits of the value, if positive, */
-			/* or the complement of its magnitude, if negative. */
+ /* or the complement of its magnitude, if negative. */
 			emit_bits_e(entropy, temp2, nbits);
 
 			r = 0;
@@ -768,7 +777,8 @@ public class HuffmanEncoder implements Encoder
 			/* count an EOB */
 			if (entropy.EOBRUN == 0x7FFF)
 			{
-				emit_eobrun(entropy);	/* force it out to avoid overflow */
+				emit_eobrun(entropy);
+				/* force it out to avoid overflow */
 			}
 		}
 
@@ -889,7 +899,8 @@ public class HuffmanEncoder implements Encoder
 			 */
 			if (temp < 0)
 			{
-				temp = -temp;		/* temp is abs value of input */
+				temp = -temp;
+				/* temp is abs value of input */
 			}
 			temp >>= Al;
 			/* apply the point transform */
@@ -897,7 +908,8 @@ public class HuffmanEncoder implements Encoder
 			/* save abs value for main pass */
 			if (temp == 1)
 			{
-				EOB = k;			/* EOB = index of last newly-nonzero coef */
+				EOB = k;
+				/* EOB = index of last newly-nonzero coef */
 			}
 		}
 
@@ -971,7 +983,7 @@ public class HuffmanEncoder implements Encoder
 			/* count an EOB */
 			entropy.BE += BR;
 			/* concat my correction bits to older ones */
-			/* We force out the EOB if we risk either:
+ /* We force out the EOB if we risk either:
 			 * 1. overflow of the EOB counter;
 			 * 2. overflow of the correction bit buffer during the next MCU.
 			 */
@@ -1016,8 +1028,8 @@ public class HuffmanEncoder implements Encoder
 		{
 			temp = -temp;
 			/* temp is abs value of input */
-			/* For a negative input, want temp2 = bitwise complement of abs(input) */
-			/* This code assumes we are on a two's complement machine */
+ /* For a negative input, want temp2 = bitwise complement of abs(input) */
+ /* This code assumes we are on a two's complement machine */
 			temp2--;
 		}
 
@@ -1040,7 +1052,7 @@ public class HuffmanEncoder implements Encoder
 		emit_bits_s(state, dctbl.ehufco[nbits], dctbl.ehufsi[nbits]);
 
 		/* Emit that number of bits of the value, if positive, */
-		/* or the complement of its magnitude, if negative. */
+ /* or the complement of its magnitude, if negative. */
 		if (nbits != 0)
 		/* emit_bits rejects calls with size 0 */
 		{
@@ -1071,7 +1083,7 @@ public class HuffmanEncoder implements Encoder
 				{
 					temp = -temp;
 					/* temp is abs value of input */
-					/* This code assumes we are on a two's complement machine */
+ /* This code assumes we are on a two's complement machine */
 					temp2--;
 				}
 
@@ -1093,7 +1105,7 @@ public class HuffmanEncoder implements Encoder
 				emit_bits_s(state, actbl.ehufco[temp], actbl.ehufsi[temp]);
 
 				/* Emit that number of bits of the value, if positive, */
-				/* or the complement of its magnitude, if negative. */
+ /* or the complement of its magnitude, if negative. */
 				emit_bits_s(state, temp2, nbits);
 
 				r = 0;
@@ -1232,7 +1244,7 @@ public class HuffmanEncoder implements Encoder
 	 * assigned any code, which saves space in the DHT marker as well as in
 	 * the compressed data.
 	 */
-	/* Process a single block's worth of coefficients */
+ /* Process a single block's worth of coefficients */
 	private void htest_one_block(JPEG aJPEG, int[] block, int last_dc_val, int[] dc_counts, int[] ac_counts)
 	{
 		int temp;
@@ -1400,22 +1412,22 @@ public class HuffmanEncoder implements Encoder
 		/* This algorithm is explained in section K.2 of the JPEG standard */
 		for (i = 0; i < 257; i++)
 		{
-			others[i] = -1;		/* init links to empty */
+			others[i] = -1;
+			/* init links to empty */
 		}
 
 		freq[256] = 1;
 		/* make sure 256 has a nonzero count */
-		/* Including the pseudo-symbol 256 in the Huffman procedure guarantees
+ /* Including the pseudo-symbol 256 in the Huffman procedure guarantees
 		  * that no real symbol is given code-value of all ones, because 256
 		  * will be placed last in the largest codeword category.
 		 */
 
-		/* Huffman's basic algorithm to assign optimal code lengths to symbols */
-
+ /* Huffman's basic algorithm to assign optimal code lengths to symbols */
 		for (;;)
 		{
 			/* Find the smallest nonzero frequency, set c1 = its symbol */
-			/* In case of ties, take the larger symbol number */
+ /* In case of ties, take the larger symbol number */
 			c1 = -1;
 			v = 1000000000L;
 			for (i = 0; i <= 256; i++)
@@ -1428,7 +1440,7 @@ public class HuffmanEncoder implements Encoder
 			}
 
 			/* Find the next smallest nonzero frequency, set c2 = its symbol */
-			/* In case of ties, take the larger symbol number */
+ /* In case of ties, take the larger symbol number */
 			c2 = -1;
 			v = 1000000000L;
 			for (i = 0; i <= 256; i++)
@@ -1461,7 +1473,7 @@ public class HuffmanEncoder implements Encoder
 			others[c1] = c2;
 			/* chain c2 onto c1's tree branch */
 
-			/* Increment the codesize of everything in c2's tree branch */
+ /* Increment the codesize of everything in c2's tree branch */
 			codesize[c2]++;
 			while (others[c2] >= 0)
 			{
@@ -1476,7 +1488,7 @@ public class HuffmanEncoder implements Encoder
 			if (codesize[i] != 0)
 			{
 				/* The JPEG standard seems to think that this can't happen, */
-				/* but I'm paranoid... */
+ /* but I'm paranoid... */
 				if (codesize[i] > MAX_CLEN)
 				{
 					throw new IllegalStateException("JERR_HUFF_CLEN_OVERFLOW");
@@ -1529,7 +1541,7 @@ public class HuffmanEncoder implements Encoder
 		int[] huffval = new int[257];
 
 		/* Return a list of the symbols sorted by code length */
-		/* It's not real clear to me why we don't need to consider the codelength
+ /* It's not real clear to me why we don't need to consider the codelength
 		 * changes made above, but the JPEG spec seems to think this works.
 		 */
 		p = 0;
@@ -1563,14 +1575,14 @@ public class HuffmanEncoder implements Encoder
 		/* It's important not to apply jpeg_gen_optimal_table more than once
 		 * per table, because it clobbers the input frequency counts!
 		 */
-		if (mProgressive)	/* Flush out buffered data (all we care about is counting the EOB symbol) */
+		if (mProgressive)
+		/* Flush out buffered data (all we care about is counting the EOB symbol) */
 		{
 			emit_eobrun(entropy);
 		}
 
 //  MEMZERO(did_dc, SIZEOF(did_dc));
 //  MEMZERO(did_ac, SIZEOF(did_ac));
-
 		for (ci = 0; ci < aJPEG.mSOSSegment.mScanBlockCount; ci++)
 		{
 			compptr = aJPEG.mSOSSegment.mComponentInfo[ci];
@@ -1618,7 +1630,7 @@ public class HuffmanEncoder implements Encoder
 
 			/* We assume jcmaster.c already validated the scan parameters. */
 
-			/* Select execution routine */
+ /* Select execution routine */
 			if (aJPEG.mSOSSegment.Ah == 0)
 			{
 				if (aJPEG.mSOSSegment.Ss == 0)
@@ -1672,7 +1684,7 @@ public class HuffmanEncoder implements Encoder
 						throw new IllegalStateException("JERR_NO_HUFF_TABLE" + tbl);
 					}
 					/* Allocate and zero the statistics tables */
-					/* Note that jpeg_gen_optimal_table expects 257 entries in each table! */
+ /* Note that jpeg_gen_optimal_table expects 257 entries in each table! */
 					if (entropy.dc_count_ptrs[tbl] == null)
 					{
 						entropy.dc_count_ptrs[tbl] = new int[257];
@@ -1682,7 +1694,7 @@ public class HuffmanEncoder implements Encoder
 				else
 				{
 					/* Compute derived values for Huffman tables */
-					/* We may do this more than once for a table, but it's not expensive */
+ /* We may do this more than once for a table, but it's not expensive */
 					entropy.dc_derived_tbls[tbl] = jpeg_make_c_derived_tbl(aJPEG, true, tbl, entropy.dc_derived_tbls[tbl]);
 				}
 				/* Initialize DC predictions to 0 */
@@ -1743,7 +1755,8 @@ public class HuffmanEncoder implements Encoder
 
 		if (mProgressive)
 		{
-			entropy.bit_buffer = null;	/* needed only in AC refinement scan */
+			entropy.bit_buffer = null;
+			/* needed only in AC refinement scan */
 		}
 	}
 
@@ -1774,18 +1787,34 @@ public class HuffmanEncoder implements Encoder
 
 
 	/* Set up the standard Huffman tables (cf. JPEG standard section K.3) */
-	/* IMPORTANT: these are only valid for 8-bit data precision! */
+ /* IMPORTANT: these are only valid for 8-bit data precision! */
 	public static void setupStandardHuffmanTables(JPEG aJPEG)
 	{
-		int[] bits_dc_luminance = { 0, 0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0 };
-		int[] val_dc_luminance = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 };
+		int[] bits_dc_luminance =
+		{
+			0, 0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0
+		};
+		int[] val_dc_luminance =
+		{
+			0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
+		};
 
-		int[] bits_dc_chrominance = { 0, 0, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0 };
-		int[] val_dc_chrominance = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 };
+		int[] bits_dc_chrominance =
+		{
+			0, 0, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0
+		};
+		int[] val_dc_chrominance =
+		{
+			0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
+		};
 
-		int[] bits_ac_luminance = { 0, 0, 2, 1, 3, 3, 2, 4, 3, 5, 5, 4, 4, 0, 0, 1, 0x7d };
+		int[] bits_ac_luminance =
+		{
+			0, 0, 2, 1, 3, 3, 2, 4, 3, 5, 5, 4, 4, 0, 0, 1, 0x7d
+		};
 		int[] val_ac_luminance =
-		  { 0x01, 0x02, 0x03, 0x00, 0x04, 0x11, 0x05, 0x12,
+		{
+			0x01, 0x02, 0x03, 0x00, 0x04, 0x11, 0x05, 0x12,
 			0x21, 0x31, 0x41, 0x06, 0x13, 0x51, 0x61, 0x07,
 			0x22, 0x71, 0x14, 0x32, 0x81, 0x91, 0xa1, 0x08,
 			0x23, 0x42, 0xb1, 0xc1, 0x15, 0x52, 0xd1, 0xf0,
@@ -1805,11 +1834,16 @@ public class HuffmanEncoder implements Encoder
 			0xd5, 0xd6, 0xd7, 0xd8, 0xd9, 0xda, 0xe1, 0xe2,
 			0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe8, 0xe9, 0xea,
 			0xf1, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7, 0xf8,
-			0xf9, 0xfa };
+			0xf9, 0xfa
+		};
 
-		int[] bits_ac_chrominance = { 0, 0, 2, 1, 2, 4, 4, 3, 4, 7, 5, 4, 4, 0, 1, 2, 0x77 };
+		int[] bits_ac_chrominance =
+		{
+			0, 0, 2, 1, 2, 4, 4, 3, 4, 7, 5, 4, 4, 0, 1, 2, 0x77
+		};
 		int[] val_ac_chrominance =
-		  { 0x00, 0x01, 0x02, 0x03, 0x11, 0x04, 0x05, 0x21,
+		{
+			0x00, 0x01, 0x02, 0x03, 0x11, 0x04, 0x05, 0x21,
 			0x31, 0x06, 0x12, 0x41, 0x51, 0x07, 0x61, 0x71,
 			0x13, 0x22, 0x32, 0x81, 0x08, 0x14, 0x42, 0x91,
 			0xa1, 0xb1, 0xc1, 0x09, 0x23, 0x33, 0x52, 0xf0,
@@ -1829,7 +1863,8 @@ public class HuffmanEncoder implements Encoder
 			0xd3, 0xd4, 0xd5, 0xd6, 0xd7, 0xd8, 0xd9, 0xda,
 			0xe2, 0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe8, 0xe9,
 			0xea, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7, 0xf8,
-			0xf9, 0xfa };
+			0xf9, 0xfa
+		};
 
 		aJPEG.mDHTSegment.mHuffmanDCTables = new HuffmanTable[2];
 		aJPEG.mDHTSegment.mHuffmanACTables = new HuffmanTable[2];
@@ -1838,5 +1873,5 @@ public class HuffmanEncoder implements Encoder
 		aJPEG.mDHTSegment.mHuffmanDCTables[1] = new HuffmanTable(HuffmanTable.TYPE_DC, 1, bits_dc_chrominance, val_dc_chrominance);
 		aJPEG.mDHTSegment.mHuffmanACTables[0] = new HuffmanTable(HuffmanTable.TYPE_AC, 0, bits_ac_luminance, val_ac_luminance);
 		aJPEG.mDHTSegment.mHuffmanACTables[1] = new HuffmanTable(HuffmanTable.TYPE_AC, 1, bits_ac_chrominance, val_ac_chrominance);
-  }
+	}
 }

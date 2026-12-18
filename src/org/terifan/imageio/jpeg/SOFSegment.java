@@ -196,8 +196,7 @@ public class SOFSegment extends Segment implements Serializable
 //		{
 //			return mComponents[0];
 //		}
-
-		throw new IllegalStateException("Component with ID " + aComponentId + " not found: "+Arrays.asList(mComponents)+"");
+		throw new IllegalStateException("Component with ID " + aComponentId + " not found: " + Arrays.asList(mComponents) + "");
 	}
 
 
@@ -267,20 +266,20 @@ public class SOFSegment extends Segment implements Serializable
 	{
 //		if (mJPEG.mJFIFSegmentMarker != null)
 //		{
-			switch (mComponents.length)
-			{
-				case 1:
-					return "grayscale";
-				case 2:
-					return "grayalpha";
-				case 3:
-					return "ycbcr";
+		switch (mComponents.length)
+		{
+			case 1:
+				return "grayscale";
+			case 2:
+				return "grayalpha";
+			case 3:
+				return "ycbcr";
 //					return "bg_ycc";
-				case 4:
-					return "cmyk";
-				default:
-					throw new IllegalArgumentException();
-			}
+			case 4:
+				return "cmyk";
+			default:
+				throw new IllegalArgumentException();
+		}
 //		}
 	}
 
@@ -323,6 +322,6 @@ public class SOFSegment extends Segment implements Serializable
 //			return SubsamplingMode._411;
 		}
 
-		throw new IllegalArgumentException(h0+" "+v0+" "+h1+" "+v1+" "+h2+" "+v2);
+		throw new IllegalArgumentException(h0 + " " + v0 + " " + h1 + " " + v1 + " " + h2 + " " + v2);
 	}
 }

@@ -10,10 +10,10 @@ public class ComponentInfo implements Serializable
 {
 	private final static long serialVersionUID = 1L;
 
+
 	public enum Type
 	{
 		Y, CB, CR, I, Q;
-
 
 //		static Type fromComponentId(int aComponentId)
 //		{
@@ -158,8 +158,6 @@ public class ComponentInfo implements Serializable
 //	{
 //		return Type.fromComponentId(mComponentId);
 //	}
-
-
 	@Override
 	public String toString()
 	{

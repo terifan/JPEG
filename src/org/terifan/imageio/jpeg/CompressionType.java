@@ -14,7 +14,6 @@ public enum CompressionType
 	Arithmetic(SegmentMarker.SOF9, ArithmeticDecoder.class),
 	ArithmeticProgressive(SegmentMarker.SOF10, ArithmeticDecoder.class);
 
-
 	private final SegmentMarker mSegmentMarker;
 	private final Class<? extends Decoder> mDecoderType;
 

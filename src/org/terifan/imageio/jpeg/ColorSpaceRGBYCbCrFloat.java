@@ -22,12 +22,12 @@ public class ColorSpaceRGBYCbCrFloat implements ColorSpace
 		{
 			int c = aRGB[i];
 			int R = 255 & (c >> 16);
-			int G = 255 & (c >>  8);
-			int B = 255 & (c      );
+			int G = 255 & (c >> 8);
+			int B = 255 & (c);
 
-			aY[i]  = clamp( R * 0.29900 + G * 0.58700 + B * 0.11400);
+			aY[i] = clamp(R * 0.29900 + G * 0.58700 + B * 0.11400);
 			aCb[i] = clamp(-R * 0.16874 - G * 0.33126 + B * 0.50000 + 128);
-			aCr[i] = clamp( R * 0.50000 - G * 0.41869 - B * 0.08131 + 128);
+			aCr[i] = clamp(R * 0.50000 - G * 0.41869 - B * 0.08131 + 128);
 		}
 	}
 
@@ -38,7 +38,7 @@ public class ColorSpaceRGBYCbCrFloat implements ColorSpace
 		int cb = aCb - 128;
 		int cr = aCr - 128;
 
-		int R = clamp(aY                 + 1.402000 * cr);
+		int R = clamp(aY + 1.402000 * cr);
 		int G = clamp(aY - 0.344136 * cb - 0.714136 * cr);
 		int B = clamp(aY + 1.772000 * cb);
 

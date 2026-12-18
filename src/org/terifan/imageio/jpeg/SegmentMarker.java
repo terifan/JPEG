@@ -19,7 +19,6 @@ public enum SegmentMarker
 	SOF13(0xFFCD, "Unsupported; Differential sequential, arithmetic"),
 	SOF14(0xFFCE, "Unsupported; Differential progressive, arithmetic"),
 	SOF15(0xFFCF, "Unsupported; Differential lossless, arithmetic"),
-
 	RST0(0xFFD0), // RSTn are used for resync
 	RST1(0xFFD1),
 	RST2(0xFFD2),
@@ -36,7 +35,6 @@ public enum SegmentMarker
 	DRI(0xFFDD, "Define Restart Interval"),
 	DHP(0xFFDE, "Define Hiearchical Progression"),
 	EXP(0xFFDF, "Expands Reference Component(s)"),
-
 	APP0(0xFFE0, "JFIF APP0 segment marker"),
 	APP1(0xFFE1, "Exif metadata"),
 	APP2(0xFFE2, "FlashPix data"),
@@ -53,36 +51,38 @@ public enum SegmentMarker
 	APP13(0xFFED, "XML metadata"),
 	APP14(0xFFEE, "Adobe color profile"),
 	APP15(0xFFEF),
-
-	JPG0(0xFFF0),   // Reserved for JPEG extensions, fatal error
-	JPG1(0xFFF1),   // Reserved for JPEG extensions, fatal error
-	JPG2(0xFFF2),   // Reserved for JPEG extensions, fatal error
-	JPG3(0xFFF3),   // Reserved for JPEG extensions, fatal error
-	JPG4(0xFFF4),   // Reserved for JPEG extensions, fatal error
-	JPG5(0xFFF5),   // Reserved for JPEG extensions, fatal error
-	JPG6(0xFFF6),   // Reserved for JPEG extensions, fatal error
-	JPG7(0xFFF7),   // Reserved for JPEG extensions, fatal error
-	LSE(0xFFF8),    // LSE inverse color transform specification marker
-	JPG9(0xFFF9),   // Reserved for JPEG extensions, fatal error
-	JPG10(0xFFFA),  // Reserved for JPEG extensions, fatal error
-	JPG11(0xFFFB),  // Reserved for JPEG extensions, fatal error
-	JPG12(0xFFFC),  // Reserved for JPEG extensions, fatal error
-	JPG13(0xFFFD),  // Reserved for JPEG extensions, fatal error
+	JPG0(0xFFF0), // Reserved for JPEG extensions, fatal error
+	JPG1(0xFFF1), // Reserved for JPEG extensions, fatal error
+	JPG2(0xFFF2), // Reserved for JPEG extensions, fatal error
+	JPG3(0xFFF3), // Reserved for JPEG extensions, fatal error
+	JPG4(0xFFF4), // Reserved for JPEG extensions, fatal error
+	JPG5(0xFFF5), // Reserved for JPEG extensions, fatal error
+	JPG6(0xFFF6), // Reserved for JPEG extensions, fatal error
+	JPG7(0xFFF7), // Reserved for JPEG extensions, fatal error
+	LSE(0xFFF8), // LSE inverse color transform specification marker
+	JPG9(0xFFF9), // Reserved for JPEG extensions, fatal error
+	JPG10(0xFFFA), // Reserved for JPEG extensions, fatal error
+	JPG11(0xFFFB), // Reserved for JPEG extensions, fatal error
+	JPG12(0xFFFC), // Reserved for JPEG extensions, fatal error
+	JPG13(0xFFFD), // Reserved for JPEG extensions, fatal error
 	COM(0xFFFE, "Comment");
 
 	public final int CODE;
 	public final String mDescription;
+
 
 	private SegmentMarker(int aCode)
 	{
 		this(aCode, "");
 	}
 
+
 	private SegmentMarker(int aCode, String aDescription)
 	{
 		CODE = aCode;
 		mDescription = aDescription;
 	}
+
 
 	public static SegmentMarker valueOf(int aCode)
 	{
@@ -97,7 +97,6 @@ public enum SegmentMarker
 		return null;
 	}
 }
-
 
 //	public static String getSOFDescription(int aMarker)
 //	{

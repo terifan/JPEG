@@ -37,12 +37,12 @@ public class ColorSpaceRGBYCbCrFP implements ColorSpace
 		{
 			int c = aRGB[i];
 			int R = 255 & (c >> 16);
-			int G = 255 & (c >>  8);
-			int B = 255 & (c      );
+			int G = 255 & (c >> 8);
+			int B = 255 & (c);
 
-			aY[i]  = clamp((( R * FP_029900 + G * FP_058700 + B * FP_011400) >> FP_SCALEBITS)      );
+			aY[i] = clamp(((R * FP_029900 + G * FP_058700 + B * FP_011400) >> FP_SCALEBITS));
 			aCb[i] = clamp(((-R * FP_016874 - G * FP_033126 + B * FP_050000) >> FP_SCALEBITS) + 128);
-			aCr[i] = clamp((( R * FP_050000 - G * FP_041869 - B * FP_008131) >> FP_SCALEBITS) + 128);
+			aCr[i] = clamp(((R * FP_050000 - G * FP_041869 - B * FP_008131) >> FP_SCALEBITS) + 128);
 		}
 	}
 
@@ -53,9 +53,9 @@ public class ColorSpaceRGBYCbCrFP implements ColorSpace
 		aCb -= 128;
 		aCr -= 128;
 
-		int r = clamp(aY + ((FP_HALF +                   FP_140200 * aCr) >> FP_SCALEBITS));
+		int r = clamp(aY + ((FP_HALF + FP_140200 * aCr) >> FP_SCALEBITS));
 		int g = clamp(aY - ((FP_HALF + FP_034414 * aCb + FP_071414 * aCr) >> FP_SCALEBITS));
-		int b = clamp(aY + ((FP_HALF + FP_177200 * aCb                  ) >> FP_SCALEBITS));
+		int b = clamp(aY + ((FP_HALF + FP_177200 * aCb) >> FP_SCALEBITS));
 
 		return (r << 16) + (g << 8) + b;
 	}

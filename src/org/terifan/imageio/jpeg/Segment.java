@@ -7,6 +7,7 @@ public abstract class Segment<T extends Segment>
 {
 	abstract T print(JPEG aJPEG, Log aLog) throws IOException;
 
+
 	public T log(JPEG aJPEG, Log aLog) throws IOException
 	{
 		if (aLog != null)

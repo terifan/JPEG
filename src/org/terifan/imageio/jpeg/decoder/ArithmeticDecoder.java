@@ -103,6 +103,7 @@ public class ArithmeticDecoder extends Decoder
 		}
 	}
 
+
 	/*
 	 * Initialize for an arithmetic-compressed scan.
 	 */
@@ -164,7 +165,7 @@ public class ArithmeticDecoder extends Decoder
 					int expected = (coef_bits[cindex][coefi] < 0) ? 0 : coef_bits[cindex][coefi];
 					if (aJPEG.mSOSSegment.Ah != expected)
 					{
-						throw new IllegalStateException("JWRN_BOGUS_PROGRESSION - " + aJPEG.mSOSSegment.Ah + " != " + expected +", component " + cindex + ", coefi " + coefi);
+						throw new IllegalStateException("JWRN_BOGUS_PROGRESSION - " + aJPEG.mSOSSegment.Ah + " != " + expected + ", component " + cindex + ", coefi " + coefi);
 					}
 					coef_bits[cindex][coefi] = aJPEG.mSOSSegment.Al;
 				}
@@ -240,7 +241,7 @@ public class ArithmeticDecoder extends Decoder
 		entropy.ct = -16;
 		/* force reading 2 initial bytes to fill C */
 
-		/* Initialize restart counter */
+ /* Initialize restart counter */
 		entropy.restarts_to_go = aJPEG.mRestartInterval;
 
 		// ????????
@@ -378,7 +379,7 @@ public class ArithmeticDecoder extends Decoder
 				/* insert data into C register */
 				if ((entropy.ct += 8) < 0)
 				/* update bit shift counter */
-				/* Need more initial bytes */
+ /* Need more initial bytes */
 				{
 					if (++entropy.ct == 0)
 					/* Got 2 initial bytes . re-init A and exit loop */
@@ -404,7 +405,7 @@ public class ArithmeticDecoder extends Decoder
 		qe >>= 8;
 		/* Next_Index_MPS */
 
-		/* Decode & estimation procedures per sections D.2.4 & D.2.5 */
+ /* Decode & estimation procedures per sections D.2.4 & D.2.5 */
 		temp = entropy.a - qe;
 		entropy.a = temp;
 		temp <<= entropy.ct;
@@ -483,7 +484,7 @@ public class ArithmeticDecoder extends Decoder
 		entropy.ct = -16;
 		/* force reading 2 initial bytes to fill C */
 
-		/* Reset restart counter */
+ /* Reset restart counter */
 		entropy.restarts_to_go = aJPEG.mRestartInterval;
 	}
 
@@ -499,7 +500,7 @@ public class ArithmeticDecoder extends Decoder
 	 * MCU_data[i].  WE ASSUME THIS AREA IS INITIALLY ZEROED BY THE CALLER.
 	 */
 
-	/*
+ /*
 	 * MCU decoding for DC initial scan (either spectral selection,
 	 * or first pass of successive approximation).
 	 */
@@ -525,7 +526,7 @@ public class ArithmeticDecoder extends Decoder
 
 			/* Sections F.2.4.1 & F.1.4.4.1: Decoding of DC coefficients */
 
-			/* Table F.4: Point to statistics bin S0 for DC coefficient coding */
+ /* Table F.4: Point to statistics bin S0 for DC coefficient coding */
 			st = entropy.dc_stats[tbl];
 			st_off = entropy.dc_context[ci];
 
@@ -537,7 +538,7 @@ public class ArithmeticDecoder extends Decoder
 			else
 			{
 				/* Figure F.21: Decoding nonzero value v */
-				/* Figure F.22: Decoding the sign of v */
+ /* Figure F.22: Decoding the sign of v */
 				sign = arith_decode(st, st_off + 1);
 				st_off += 2;
 				st_off += sign;
@@ -625,7 +626,7 @@ public class ArithmeticDecoder extends Decoder
 
 		/* Sections F.2.4.2 & F.1.4.4.2: Decoding of AC coefficients */
 
-		/* Figure F.20: Decode_AC_coefficients */
+ /* Figure F.20: Decode_AC_coefficients */
 		k = aJPEG.mSOSSegment.Ss - 1;
 		do
 		{
@@ -653,7 +654,7 @@ public class ArithmeticDecoder extends Decoder
 				}
 			}
 			/* Figure F.21: Decoding nonzero value v */
-			/* Figure F.22: Decoding the sign of v */
+ /* Figure F.22: Decoding the sign of v */
 			sign = arith_decode(entropy.fixed_bin, 0);
 			st_off += 2;
 			/* Figure F.23: Decoding the magnitude category of v */
@@ -865,7 +866,7 @@ public class ArithmeticDecoder extends Decoder
 			else
 			{
 				/* Figure F.21: Decoding nonzero value v */
-				/* Figure F.22: Decoding the sign of v */
+ /* Figure F.22: Decoding the sign of v */
 				sign = arith_decode(st, st_off + 1);
 				st_off += 2;
 				st_off += sign;
@@ -958,7 +959,7 @@ public class ArithmeticDecoder extends Decoder
 					}
 				}
 				/* Figure F.21: Decoding nonzero value v */
-				/* Figure F.22: Decoding the sign of v */
+ /* Figure F.22: Decoding the sign of v */
 				sign = arith_decode(entropy.fixed_bin, 0);
 				st_off += 2;
 				/* Figure F.23: Decoding the magnitude category of v */

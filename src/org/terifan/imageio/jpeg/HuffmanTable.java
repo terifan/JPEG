@@ -16,13 +16,11 @@ public class HuffmanTable
 	private boolean mSent;
 
 	// decoder
-
 	private int mMaxLength;
 	private int mNumSymbols;
-	private int [] mLookup;
+	private int[] mLookup;
 
 	// encoder
-
 	// These two fields directly represent the contents of a JPEG DHT marker bits[k] = # of symbols with codes of  length k bits; bits[0] is unused
 	public int[] bits;
 	// The symbols, in order of incr code length */
@@ -166,7 +164,7 @@ public class HuffmanTable
 
 		if (l == 0)
 		{
-			throw new IllegalStateException(p+" "+s+" "+l+" -- ("+code+" >> 16) == 0");
+			throw new IllegalStateException(p + " " + s + " " + l + " -- (" + code + " >> 16) == 0");
 		}
 
 		aBitStream.skipBits(l);
@@ -202,9 +200,9 @@ public class HuffmanTable
 				String s = "";
 				for (int z = mMaxLength, k = 0; --z >= 0 && k < length; k++)
 				{
-					s += 1 & ((code * shift) >> (mMaxLength-k-1));
+					s += 1 & ((code * shift) >> (mMaxLength - k - 1));
 				}
-				aLog.println("%-"+mMaxLength+"s [%d] = %d", s, length, symbol);
+				aLog.println("%-" + mMaxLength + "s [%d] = %d", s, length, symbol);
 			}
 		}
 	}

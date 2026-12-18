@@ -10,9 +10,8 @@ import org.terifan.imageio.jpeg.Log;
 
 
 /**
- * TIFF-based EXIF metadata. Decoding and encoding fail rather than discard fields
- * whose structure or offsets cannot be safely rewritten. This includes GPS and
- * interoperability IFDs, maker notes, unknown tags, and unsupported field arrays.
+ * TIFF-based EXIF metadata. Decoding and encoding fail rather than discard fields whose structure or offsets cannot be safely rewritten.
+ * This includes GPS and interoperability IFDs, maker notes, unknown tags, and unsupported field arrays.
  */
 public class Exif
 {
@@ -75,51 +74,51 @@ public class Exif
 
 		try
 		{
-		switch (reader.readInt16())
-		{
-			case 0x4d4d: // "MM"
-				mBigEndian = true;
-				break;
-			case 0x4949: // "II"
-				mBigEndian = false;
-				break;
-			default:
+			switch (reader.readInt16())
+			{
+				case 0x4d4d: // "MM"
+					mBigEndian = true;
+					break;
+				case 0x4949: // "II"
+					mBigEndian = false;
+					break;
+				default:
+					throw new IOException("Bad TIFF encoding header");
+			}
+
+			reader.setBigEndian(mBigEndian);
+
+			if (reader.readInt16() != 0x002a)
+			{
 				throw new IOException("Bad TIFF encoding header");
-		}
-
-		reader.setBigEndian(mBigEndian);
-
-		if (reader.readInt16() != 0x002a)
-		{
-			throw new IOException("Bad TIFF encoding header");
-		}
-
-		int firstIFD = reader.readInt32();
-		if (firstIFD < 8)
-		{
-			throw new IOException("Invalid first EXIF IFD offset");
-		}
-		reader.position(firstIFD);
-		HashSet<Integer> visited = new HashSet<>();
-
-		for (;;)
-		{
-			if (!visited.add(reader.position()))
-			{
-				throw new IOException("Cyclic EXIF IFD chain");
 			}
-			ExifTable table = new ExifTable();
 
-			mTables.add(table);
-
-			table.read(aExifData, reader);
-			int nextIFD = reader.readInt32();
-			if (nextIFD == 0)
+			int firstIFD = reader.readInt32();
+			if (firstIFD < 8)
 			{
-				break;
+				throw new IOException("Invalid first EXIF IFD offset");
 			}
-			reader.position(nextIFD);
-		}
+			reader.position(firstIFD);
+			HashSet<Integer> visited = new HashSet<>();
+
+			for (;;)
+			{
+				if (!visited.add(reader.position()))
+				{
+					throw new IOException("Cyclic EXIF IFD chain");
+				}
+				ExifTable table = new ExifTable();
+
+				mTables.add(table);
+
+				table.read(aExifData, reader);
+				int nextIFD = reader.readInt32();
+				if (nextIFD == 0)
+				{
+					break;
+				}
+				reader.position(nextIFD);
+			}
 		}
 		catch (DataAccessException e)
 		{
@@ -154,7 +153,10 @@ public class Exif
 		for (ExifTable table : mTables)
 		{
 			writer.position(writer.size());
-			if ((writer.position() & 1) != 0) writer.writeInt8(0);
+			if ((writer.position() & 1) != 0)
+			{
+				writer.writeInt8(0);
+			}
 			table.write(writer, visited, 0);
 			pointerOffsets.add(table.getNextPointerOffset());
 		}

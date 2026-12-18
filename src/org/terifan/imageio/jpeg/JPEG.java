@@ -1,6 +1,9 @@
 package org.terifan.imageio.jpeg;
 
 
+/**
+ * Mutable JPEG representation containing marker segments and DCT coefficients.
+ */
 public class JPEG
 {
 	public APP0Segment mAPP0Segment;
@@ -21,6 +24,7 @@ public class JPEG
 	public int mRestartMarkerIndex;
 
 
+	/** Creates an empty JPEG representation with default segments and YCbCr color space. */
 	public JPEG()
 	{
 		mAPP0Segment = new APP0Segment();
@@ -30,12 +34,22 @@ public class JPEG
 	}
 
 
+	/**
+	 * Returns the mutable coefficients indexed by MCU row, MCU column, block and coefficient.
+	 *
+	 * @return coefficient array, or null until coefficients are initialized
+	 */
 	public int[][][][] getCoefficients()
 	{
 		return mCoefficients;
 	}
 
 
+	/**
+	 * Returns the configured color space, guessing and caching it when null.
+	 *
+	 * @return the current color space
+	 */
 	public ColorSpace getColorSpace()
 	{
 		if (mColorSpace == null)
@@ -46,8 +60,19 @@ public class JPEG
 	}
 
 
+	/**
+	 * Guesses the color space from the Adobe transform or frame components without
+	 * changing the cached color space.
+	 *
+	 * @return a color space created by the configured factory
+	 * @throws IllegalArgumentException if the factory does not support the detected color space
+	 */
 	public ColorSpace guessColorSpace()
 	{
+		if (mSOFSegment.getComponents().length == 1)
+		{
+			return JPEGImageIO.createColorSpaceInstance("grayscale");
+		}
 		if (mColorSpaceTransform != null)
 		{
 			switch (mColorSpaceTransform.getTransform())

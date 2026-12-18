@@ -2,10 +2,10 @@ package org.terifan.imageio.jpeg;
 
 
 // TODO
-public class LSESegment 
+public class LSESegment
 {
 //  emit_marker(cinfo, M_JPG8);
-//  
+//
 //  emit_2bytes(cinfo, 24);	/* fixed length */
 //
 //  emit_byte(cinfo, 0x0D);	/* ID inverse transform specification */
