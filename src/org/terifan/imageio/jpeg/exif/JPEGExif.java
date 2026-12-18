@@ -24,7 +24,7 @@ public class JPEGExif
 	 * Extracts EXIF from the JPEG header, or returns null if none is present.
 	 * Unsupported or unsafe-to-rewrite EXIF structures cause an IOException.
 	 */
-	public static Exif extract(byte[] aImageData) throws IOException
+	public static Exif extract(byte[] aImageData)
 	{
 		return extract(new ByteArrayInputStream(aImageData));
 	}
@@ -34,10 +34,17 @@ public class JPEGExif
 	 * Extracts EXIF from the JPEG header, without reading the image body.
 	 * Unsupported or unsafe-to-rewrite EXIF structures cause an IOException.
 	 */
-	public static Exif extract(InputStream aImageData) throws IOException
+	public static Exif extract(InputStream aImageData)
 	{
-		byte[] data = readExifSegment(new DataInputStream(aImageData));
-		return data == null ? null : new Exif().decode(Arrays.copyOfRange(data, EXIF_HEADER.length, data.length));
+		try
+		{
+			byte[] data = readExifSegment(new DataInputStream(aImageData));
+			return data == null ? null : new Exif().decode(Arrays.copyOfRange(data, EXIF_HEADER.length, data.length));
+		}
+		catch (Exception e)
+		{
+			throw new DataAccessException(e);
+		}
 	}
 
 
